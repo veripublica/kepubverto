@@ -8,6 +8,14 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- The crate manifest no longer sets `homepage`, which was the same as
+  `repository`; crates.io links the repository either way. The wasm package
+  keeps it for npm.
+
 ## [0.6.0] - 2026-11-23
 
 ### Fixed

@@ -6,7 +6,6 @@ rust-version = "1.95"
 description = "Converts EPUB to KEPUB for Kobo e-readers, in pure Rust, without making the book worse."
 license = "AGPL-3.0-only OR LicenseRef-veripublica-Commercial"
 repository = "https://github.com/veripublica/kepubverto"
-homepage = "https://github.com/veripublica/kepubverto"
 readme = "README.md"
 keywords = ["epub", "kepub", "kobo", "ebook", "converter"]
 categories = ["command-line-utilities"]
