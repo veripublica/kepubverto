@@ -70,6 +70,16 @@ else
   ok "no attribution in commits since ${LAST:-the root}"
 fi
 
+# ------------------------------------------------------------------ round
+# RELEASING §1 (2026-11-29): while an update round is open, the lock must hold
+# every round target; with no round open the check exits 0.
+FD=../veripublica/tools/family-deps.py
+if [ -f "$FD" ]; then
+  check "Cargo.lock holds the update round's targets" python3 -I "$FD" --targets kepubverto --check
+else
+  bad "$FD not found (the family checkout sits beside this repository)"
+fi
+
 # ------------------------------------------------------------------ registries
 curl -sf -A "kepubverto-release (github.com/veripublica/kepubverto)" \
   "https://crates.io/api/v1/crates/kepubverto/$V" >/dev/null \
