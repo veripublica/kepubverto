@@ -271,7 +271,7 @@ as already converted: converting twice changes nothing.
 
 From the test shelf, 562 real books, kepubify 5.0.0 as the oracle (4.0.4 until
 2026-11-22). The shelf is private and never goes to public CI. Latest run:
-2026-11-29, graded by epubveri 0.51.1, with no option and with `--hyphens auto`
+2026-11-29, graded by epubveri 0.51.2, with no option and with `--hyphens auto`
 plus two `--css` values. Every earlier run is in `docs/SPANS.md`.
 
 - Findings added by the conversion, every severity: **0**.

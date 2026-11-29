@@ -15,9 +15,11 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 - The crate manifest no longer sets `homepage`, which was the same as
   `repository`; crates.io links the repository either way. The wasm package
   keeps it for npm.
-- epubveri 0.51.1 (was 0.50.0) and styloria 0.23.2 (was 0.23.1). Converted
+- Dependencies, the update round of 2026-11-29: epubveri 0.51.2 (was 0.50.0),
+  styloria 0.23.2 (was 0.23.1), zip 9.9.0 (was 9.8.1, used for reading
+  only), zlib-rs 0.6.9, crc32fast 1.5.6, constant_time_eq 0.6.2. Converted
   books are byte for byte 0.6.0's on the test shelf, and graded by epubveri
-  0.51.1 the conversion adds no findings.
+  0.51.2 the conversion adds no findings.
 
 ## [0.6.0] - 2026-11-23
 

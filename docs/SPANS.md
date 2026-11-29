@@ -678,10 +678,11 @@ stderr and the exit code are byte for byte those of the dependency move above,
 with no option. No shelf book has CDATA in body text, an `option` or a
 `textarea`, so the shelf A/B above stands for 0.6.0.
 
-The dependency move of R19's fourth round (2026-11-29: epubveri 0.51.1 and
-styloria 0.23.2; zip stays at 9.8.1 until the projects before it move), all 562 books: the converted book, stderr and the
-exit code are byte for byte those of 0.6.0, with no option and with the same
-options. The shelf A/B graded by epubveri 0.51.1, with no option and with
+The dependency move of the update round of 2026-11-29 (epubveri 0.51.2,
+styloria 0.23.2, zip 9.9.0, zlib-rs 0.6.9, crc32fast 1.5.6, constant_time_eq
+0.6.2), all 562 books: the converted book, stderr and the exit code are byte
+for byte those of 0.6.0, with no option and with the same options. The shelf
+A/B graded by epubveri 0.51.2, with no option and with
 those options: findings added 0 at every severity, the same exit codes, spans
 identical to kepubify 5.0.0's in the same 546 books.
 
