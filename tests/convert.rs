@@ -447,6 +447,45 @@ fn an_option_takes_a_span_where_html_allows_one() {
     assert!(out.contains("<option>a</option>"), "{out}");
 }
 
+/// HTML's content model is text for `rp`, and for `time` without `datetime`.
+/// Counted, as kepubify 5 does (docs/SPANS.md, "Where a span would be
+/// invalid").
+#[test]
+fn rp_and_time_without_datetime_are_counted_and_left_out() {
+    let span = |id: &str, t: &str| format!(r#"<span class="koboSpan" id="kobo.{id}">{t}</span>"#);
+    let cases = [
+        (
+            "<p><ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp></ruby> x</p>",
+            format!(
+                "<ruby>{}<rp>(</rp><rt>{}</rt><rp>)</rp></ruby>{}",
+                span("1.1", "漢"),
+                span("1.3", "kan"),
+                span("1.5", " x")
+            ),
+        ),
+        (
+            "<p><time>2020-01-02</time> x</p>",
+            format!("<time>2020-01-02</time>{}", span("1.2", " x")),
+        ),
+        (
+            "<p><time datetime=\"2020-01-02\">Jan 2</time> x</p>",
+            format!(
+                "<time datetime=\"2020-01-02\">{}</time>{}",
+                span("1.1", "Jan 2"),
+                span("1.2", " x")
+            ),
+        ),
+    ];
+    for (body, want) in cases {
+        let doc = page(EPUB3_HEAD, body);
+        let out = entry(
+            &convert(&book(true, &[&doc])).unwrap().epub,
+            "OEBPS/Text/c0.xhtml",
+        );
+        assert!(out.contains(&want), "{body}: {out}");
+    }
+}
+
 /// HTML's raw text and escapable raw text elements are skipped and not
 /// counted, as kepubify 5 does (docs/SPANS.md, "Elements").
 #[test]

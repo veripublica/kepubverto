@@ -458,6 +458,9 @@ impl Walk<'_> {
                     && attr(n, "label").is_none()
                     && !n.ancestors().skip(1).any(|a| is_xhtml(a, "datalist"))
             }
+            // HTML's content model is text for both.
+            "rp" => false,
+            "time" => attr(n, "datetime").is_some(),
             // XHTML 1.1 allows only block content in these.
             "blockquote" | "form" | "noscript" | "map" => self.epub3,
             "body" => self.epub3 || self.body_wrapped,

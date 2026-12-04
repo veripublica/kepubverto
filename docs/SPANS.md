@@ -180,7 +180,19 @@ kepubify 5.0.0 wraps the text of every `option` and counts it; kepubverto
 counts it too, so the ids match in every case and the spans are added in the
 third. *(oracle)*
 
-Text in an `option` that takes no span is valid; the rule keeps it valid. Anywhere else in the list, only whitespace is valid, and
+**`rp`, and `time` without a `datetime` attribute,** take no span. HTML's
+content model for both is text: `rp` § 4.5.12, and `time` § 4.5.14, "If the
+element has a datetime attribute: Phrasing content. Otherwise: Text, but must
+match requirements described in prose below." A `time` with `datetime` is
+wrapped as any other text. The rule is the same in both versions. kepubify
+5.0.0 wraps and counts the text of all three *(oracle, 2026-12-04)*, so here
+too the id is left out and the others keep kepubify's numbers. Up to 0.6.1
+kepubverto wrapped them as well, and a valid book with either became invalid
+(RSC-005). epubveri reports the span in `rp` in 0.51.2 already, and the one in
+`time` in 0.55.0 but not in 0.51.2.
+
+Text in an `option`, `rp` or `time` that takes no span is valid; the rule keeps
+it valid. Anywhere else in the list, only whitespace is valid, and
 whitespace-only text there is not wrapped anyway (see below), so the rule
 only reaches text or images that already make the document invalid. The book
 stays as invalid as it was, and gets no worse.

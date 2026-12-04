@@ -10,6 +10,13 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- EPUB 3: the text of an `rp`, and of a `time` with no `datetime` attribute, is
+  no longer wrapped in spans. HTML allows only text there, so a valid book with
+  either became invalid (RSC-005). Both are still counted, so every other span
+  keeps its id.
+
 ### Changed
 
 - EPUB 2: a `--css` value with a comment that is never closed is refused, as in

@@ -37,6 +37,10 @@ const EPUB3_BODIES: &[&str] = &[
     // An `option` takes a span only without `label` outside a `datalist`
     // (HTML's content model; epubveri reports both other cases from 0.50.0).
     "<p><select name=\"s\"><option>One. Two.</option><optgroup label=\"g\"><option>Three.</option></optgroup><option label=\"L\">Four. Five.</option></select> <input list=\"d\" name=\"i\"/><datalist id=\"d\"><option>Six. Seven.</option></datalist></p>",
+    // A `time` without `datetime` holds text only (epubveri 0.55.0 reports a
+    // span there). So does `rp`, which has a usage finding of its own in any
+    // book, so `tests/convert.rs` holds that case.
+    "<p>On <time>2020-01-02</time>, or <time datetime=\"2020-01-02\">Jan. 2</time>. <ruby>漢<rt>kan</rt>字<rt>ji</rt></ruby></p>",
 ];
 
 fn bodies(epub3: bool) -> Vec<&'static str> {
