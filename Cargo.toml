@@ -25,7 +25,7 @@ members = ["kepubverto-wasm"]
 # kept"). A fourth, since 0.33.0: `check_style_text` and `style_text_urls`
 # grade the `--css` argument (not the book) by the rules epubveri applies to
 # a `<style>` (docs/SPANS.md, "Extra CSS").
-epubveri = "0.51.2"
+epubveri = "0.55.0"
 # Writes `--css` back as text an XHTML `<style>` can hold as it stands
 # (`serialize_stylesheet_for_xml`, new in 0.16). One styloria in the lock: the
 # requirement follows epubveri's own, as epubsana's does.

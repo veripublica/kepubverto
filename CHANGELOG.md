@@ -8,6 +8,15 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- EPUB 2: a `--css` value with a comment that is never closed is refused, as in
+  EPUB 3. epubveri reports it as an error (CSS-008) from 0.53.0 on.
+- Dependencies, the update round of 2026-12-03: epubveri 0.55.0 (was 0.51.2)
+  and pin-project-lite 0.2.19 (was 0.2.18, yanked from crates.io).
+
 ## [0.6.1] - 2026-11-29
 
 ### Changed
