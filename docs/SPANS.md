@@ -8,11 +8,12 @@ compare. The aim is compatibility with what kepubify produces, not with how it
 is built: kepubverto contains no kepubify code.
 
 Every *(oracle)* rule was checked against kepubify 4.0.4 on synthetic
-documents on 2026-10-09. kepubify 5.0.0 is the oracle since 2026-11-22: on
-the synthetic documents of 2026-11-23 (CDATA, `option`, `textarea` included),
-the spans kepubverto adds are kepubify 5.0.0's, the rest left out where they
-would be invalid. Rules not yet re-checked against 5.0.0 in a section of their
-own still name 4.0.4. The oracle is run with `--no-add-dummy-titlepage`,
+documents on 2026-10-09, and against kepubify 5.0.0, the oracle since
+2026-11-22, on 2026-12-05: on every synthetic document, the spans kepubverto
+adds are kepubify 5.0.0's, the rest left out where they would be invalid, and
+the rules outside the spans (the divs, the style rule, the documents
+converted) hold as written. Where 5.0.0 behaves differently from 4.0.4, the
+text says so. The oracle is run with `--no-add-dummy-titlepage`,
 because by default kepubify may add a title page and change the OPF, which
 this version does not do.
 
@@ -93,11 +94,13 @@ A content document is **left untouched**, and the report says why, when:
 - it fails the family's XML safety limits (nesting depth, entity expansion,
   attribute and element counts);
 - it already contains an element whose `class` includes the token `koboSpan`
-  (it was converted before; converting twice changes nothing). kepubify adds
-  no spans to such a document either *(oracle)*, but it still adds the divs if
-  they are missing, and it appends its `<style>` again, so a book converted
-  twice by kepubify carries the rule twice. Leaving the document alone
-  differs from kepubify only in those two insertions, never in an id;
+  (it was converted before; converting twice changes nothing). kepubify 5.0.0
+  goes further: a book with a `koboSpan` in any document is copied unchanged,
+  its other documents included ("already a KEPUB"). With `--reprocess-kepub`
+  it adds no spans to such a document *(oracle)*, but it adds the divs if they
+  are missing, and its `<style>` once. (kepubify 4.0.4 converted such a book
+  again and appended its `<style>` a second time.) Leaving the document alone
+  never differs from kepubify in an id;
 - it already uses an id that the conversion would add (`book-columns` or
   `book-inner` when the divs are to be added, or any `kobo.N.N`), since
   converting would create a duplicate id;
@@ -310,9 +313,9 @@ done when `<body>` already has a child `div#book-columns` that has a child
 
 ## The style rule
 
-Appended as the last child of `<head>`. The rule is kepubify 4.0.4's,
-byte for byte; the element around it follows the EPUB version, because the
-two versions allow different attributes on `<style>`:
+Appended as the last child of `<head>`. The rule is kepubify's, 4.0.4's and
+5.0.0's, byte for byte; the element around it follows the EPUB version,
+because the two versions allow different attributes on `<style>`:
 
 ```html
 <!-- EPUB 3 -->
@@ -329,7 +332,10 @@ two versions allow different attributes on `<style>`:
 
 kepubify writes `<style type="text/css" class="kobostylehacks">` in both
 versions, which is an error in every EPUB 2 document and a usage finding in
-every EPUB 3 one. kepubverto 0.1.0 wrote the same element; 0.1.1 fixed it.
+every EPUB 3 one. 5.0.0 still does *(oracle, 2026-12-05)*, and also writes
+`<meta charset="UTF-8" />` into every document, a second error in EPUB 2,
+where XHTML 1.1's `meta` has no `charset`. kepubverto 0.1.0 wrote the same
+element; 0.1.1 fixed it.
 
 The rule is not appended when `<head>` already has an element whose `class`
 includes `kobostylehacks` (kepubify's, or ours in EPUB 3), or a `<style>`
@@ -384,9 +390,10 @@ left as it is, as everywhere else in this document: to change the
 hyphenation of a book, convert the original EPUB.
 
 kepubify's `--hyphenate` and `--no-hyphenate` do the same job differently
-*(oracle, 2026-10-15)*: the element is `<style type="text/css"
-class="kepubify-hyphenate">` (or `kepubify-nohyphenate`) in both versions,
-an error in every EPUB 2 document for the reason given in
+*(oracle, 2026-10-15; unchanged in 5.0.0, 2026-12-05)*: the element is
+`<style type="text/css" class="kepubify-hyphenate">` (or
+`kepubify-nohyphenate`) in both versions, an error in every EPUB 2 document
+for the reason given in
 [The style rule](#the-style-rule); it adds `-moz-hyphens`, which no Kobo
 reads, and `-webkit-hyphenate-limit-before`, `-after` and `-lines`, which
 made no visible difference on the device and did not prevent the wrong break
@@ -464,12 +471,14 @@ converted twice gets it once. A document that is already converted (it has a
 `koboSpan`) is left as it is: to change a book's extra CSS, convert the
 original EPUB.
 
-kepubify's `--css` *(oracle, 2026-10-22)* writes each value raw, in its own
-`<style type="text/css" class="kepubify-extracss">`, in both versions: an
-error in every EPUB 2 document ([The style rule](#the-style-rule)), a usage
-finding in every EPUB 3 one, a document that is no longer well-formed when the
-CSS holds `&` (even in a comment), and markup injected when it holds
-`</style>`.
+kepubify's `--css` *(oracle, 2026-10-22 and 2026-12-05)* writes each value
+raw, in its own `<style type="text/css" class="kepubify-extracss">`, in both
+versions: an error in every EPUB 2 document ([The style rule](#the-style-rule))
+and a usage finding in every EPUB 3 one. kepubify 4.0.4 left a document that
+was no longer well-formed when the CSS held `&` (even in a comment); 5.0.0
+puts the value between `/*<![CDATA[*/` and `/*]]>*/`, which mends that. In
+both, a value holding `</style>` ends the element there and the rest becomes
+markup. kepubverto refuses such a value.
 
 ## File names in the table of contents
 

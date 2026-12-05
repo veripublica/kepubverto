@@ -284,35 +284,48 @@ plus two `--css` values. Every earlier run is in `docs/SPANS.md`.
 
 Converted books have also been read on a real Kobo.
 
-## Where the output differs from kepubify 4.0.4
+## Where the output differs from kepubify 5.0.0
 
-These come from different goals. kepubify reads through an HTML parser and emits
-polyglot XHTML/HTML that both kinds of parser can read, and its author has said
-it is deliberately not necessarily DTD-valid (pgaskin/kepubify#118). kepubverto
-holds itself to what epubcheck and epubveri accept, and reads documents as XML,
-as the EPUB specification requires. Measured differences:
+These come from different goals. kepubify reads through an HTML parser and
+writes polyglot XHTML/HTML that both kinds of parser can read; its author has
+said it is deliberately not necessarily DTD-valid (pgaskin/kepubify#118).
+kepubverto holds itself to what epubcheck and epubveri accept, and reads
+documents as XML, as the EPUB specification requires.
 
-- `<div/>` or `<pre/>` is valid XHTML, but an HTML parser treats it as left open
-  and the rest of the chapter ends up inside it. 122 of 544 shelf books had one
-  (2026-10-05).
+On the test shelf (562 books, 2026-11-11), kepubify 5.0.0 added findings to
+545 books: 49,429 by epubveri 0.40.1, nearly all `RSC-005`, and 18,146 errors
+by EPUBCheck 5.4.0. kepubverto 0.5.0 added none by epubveri; EPUBCheck counts
+35 more errors in 9 EPUB 2 books that were invalid already, as
+`docs/SPANS.md` explains. The differences, checked against 5.0.0 on small
+documents (2026-12-05, epubveri 0.55.0):
+
+- kepubify writes `<meta charset="UTF-8" />` into every document. XHTML 1.1's
+  `meta` has no `charset`, so each EPUB 2 document gains an error.
+- kepubify's `<style class=…>` is not allowed on an XHTML 1.1 `<style>`: an
+  error in each EPUB 2 document. In EPUB 3 each `<style>` it adds, its
+  `--hyphenate` and `--css` ones included, carries an obsolete `type`.
 - kepubify wraps text and images wherever it finds them, including where a span
-  is not allowed. On the shelf, two books gained 3,994 `RSC-005` errors this way.
-  In EPUB 3, kepubverto wraps the text of an `option` where HTML's content
-  model allows a span: without a `label` attribute and outside a `datalist`.
-  It leaves the text of an `rp`, and of a `time` without `datetime`, unwrapped:
-  HTML allows only text there.
+  is not allowed: an `img` in a `picture`; the text of an `option` with a
+  `label` or in a `datalist`, of an `rp`, and of a `time` without `datetime`;
+  and in EPUB 2, text directly in a `blockquote`. kepubverto counts these and
+  leaves the span out, so every span it adds carries kepubify's id.
 - kepubify also wraps an `img` with no `alt` that its `figure`'s caption stands
   in for. The span ends HTML's exception and the image becomes `RSC-005`
   (epubveri 0.39.0 on; EPUBCheck 5.4.0 does not report it). kepubverto counts
   the image and leaves its span out (#2).
-- A book converted twice gets kepubify's style rule twice.
-- kepubify's `<style class=…>` is not allowed on an XHTML 1.1 `<style>`, so
-  epubcheck reports it once per EPUB 2 document. In EPUB 3 it carries an obsolete
-  `type`.
-- DOCTYPEs, entity references, line endings and whitespace are rewritten.
+- kepubify's `--css` writes the value as it is: one holding `</style>` ends the
+  element there, and the rest becomes markup. kepubverto refuses a value that
+  would add a finding.
+- kepubify rewrites what it does not change: the XML declaration's encoding,
+  entity references (`&nbsp;` becomes `&#160;`, `&mdash;` the character itself),
+  line endings and some whitespace. kepubverto changes only the bytes it adds.
+- A book with a `koboSpan` in any document is copied unchanged by kepubify,
+  its other documents included. kepubverto converts each document that has
+  none.
 
-`pgaskin/kepubify#118` and `#119` track what v5 may change. Re-measure before
-quoting any of this about v5.
+kepubify 4.0.4 also read `<div/>` and `<pre/>` as left open, so the rest of the
+chapter ended up inside them (122 of 544 shelf books had one, 2026-10-05), and a
+book converted twice got its style rule twice. 5.0.0 does neither.
 
 ## Layout
 

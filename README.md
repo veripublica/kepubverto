@@ -14,7 +14,7 @@ kepubverto -i book.epub
 
 This writes `book.kepub.epub` next to your book and doesn't touch the original.
 
-If you're coming from [kepubify](https://github.com/pgaskin/kepubify), I test against it and number the spans the way version 4 does, so your reading positions and highlights should carry over. None of its code is in here.
+If you're coming from [kepubify](https://github.com/pgaskin/kepubify), I test against it and number the spans the way version 5 does, so your reading positions and highlights should carry over. None of its code is in here.
 
 kepubverto only converts. To check a book, use [epubveri](https://github.com/veripublica/epubveri), and to repair one, [epubsana](https://github.com/veripublica/epubsana). The options, the JSON report, the library, the npm package and a table of kepubify's flags are in [AGENTS.md](https://github.com/veripublica/kepubverto/blob/main/AGENTS.md).
 
