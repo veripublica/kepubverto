@@ -8,6 +8,19 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Fixed
+
+- EPUB 2: a `--css` value with a declaration that has no value, such as
+  `p { color: }`, is refused. It was written into the book, where CSS 2 makes
+  it an error (CSS-008 from epubveri 0.56.0 on). EPUB 3 is not affected.
+
+### Changed
+
+- epubveri 0.56.0 (was 0.55.0) and styloria 0.24.0 (was 0.23.2), the versions
+  epubveri 0.56.0 and epubsana 0.50.0 use.
+
 ## [0.7.0] - 2026-12-05
 
 ### Added
