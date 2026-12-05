@@ -716,7 +716,7 @@ of the input, and epubveri reports it once, as before the conversion.
 
 ## Leftover files from other tools
 
-**Status: built, not yet released** (Baris, 2026-12-05). A default, with no
+**Status: built in 0.7.0** (Baris, 2026-12-05). A default, with no
 option, as in kepubify.
 
 When a Mac makes a ZIP archive, it adds files that are not part of the book.

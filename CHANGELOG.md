@@ -8,19 +8,21 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-05
 
 ### Added
 
 - The files a Mac's archiver adds to a ZIP are removed from the book: every
   entry in a top-level `__MACOSX` folder, and every `.DS_Store`. No reading
   system uses them, and a validator reports a file in `__MACOSX` as one the
-  manifest does not list. An entry the manifest lists is kept. kepubify removes them
-  too. The run reports the count: `removed` in the JSON summary, on the
-  summary line, and in the library's `Conversion` and the wasm result.
+  manifest does not list. An entry the manifest lists is kept. kepubify
+  removes them too. The run reports the count: `removed` in the JSON summary,
+  on the summary line, and in the library's `Conversion` and the wasm result.
 
 ### Changed
 
+- Rust API: `Conversion` has a new public field, `removed`. Code that builds
+  a `Conversion` itself, or matches it field by field, has to name it.
 - kepubverto is licensed under AGPL-3.0-only alone. It is no longer also
   offered under a commercial licence, and `LICENSE-COMMERCIAL.md` is gone from
   the repository, the release archives and the npm package. Pull requests are
