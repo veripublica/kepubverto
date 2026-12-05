@@ -8,6 +8,17 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- kepubverto is licensed under AGPL-3.0-only alone. It is no longer also
+  offered under a commercial licence, and `LICENSE-COMMERCIAL.md` is gone from
+  the repository, the release archives and the npm package. Pull requests are
+  now welcome under AGPL-3.0-only; contributors keep their copyright and sign
+  nothing (`CONTRIBUTING.md`). Earlier versions keep the terms they were
+  released under.
+
 ## [0.6.2] - 2026-12-04
 
 ### Fixed

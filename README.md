@@ -18,4 +18,4 @@ If you're coming from [kepubify](https://github.com/pgaskin/kepubify), I test ag
 
 kepubverto only converts. To check a book, use [epubveri](https://github.com/veripublica/epubveri), and to repair one, [epubsana](https://github.com/veripublica/epubsana). The options, the JSON report, the library, the npm package and a table of kepubify's flags are in [AGENTS.md](https://github.com/veripublica/kepubverto/blob/main/AGENTS.md).
 
-The books you convert are yours, and you can use the tool commercially for free. The code is AGPL-3.0-only, or under a commercial licence if you want to embed it in a closed-source product or run a modified version as a service. [LICENSING.md](https://github.com/veripublica/kepubverto/blob/main/LICENSING.md) has the details.
+The books you convert are yours, and you can use the tool commercially for free. The code is AGPL-3.0-only, and pull requests are welcome under it ([CONTRIBUTING.md](https://github.com/veripublica/kepubverto/blob/main/CONTRIBUTING.md)). [LICENSING.md](https://github.com/veripublica/kepubverto/blob/main/LICENSING.md) has the details.

@@ -43,6 +43,5 @@ reports); the message starts `extra CSS:` and says why.
 
 ## License
 
-**AGPL-3.0-only** OR a **commercial license**; see [`LICENSE`](./LICENSE),
-[`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md) and the project's
+**AGPL-3.0-only**; see [`LICENSE`](./LICENSE) and the project's
 [LICENSING.md](https://github.com/veripublica/kepubverto/blob/main/LICENSING.md).

@@ -36,7 +36,7 @@ for _ in $(seq 1 "${NPM_POLLS:-40}"); do curl -sfL -o "$W/n.tgz" "$TGZ" && break
 if [ -s "$W/n.tgz" ]; then
   ok "npm serves @veripublica/kepubverto-wasm $V"
   L=$(tar tzf "$W/n.tgz")
-  for f in package/LICENSE package/LICENSE-COMMERCIAL.md package/kepubverto_wasm.d.ts; do
+  for f in package/LICENSE package/kepubverto_wasm.d.ts; do
     grep -qx "$f" <<< "$L" && ok "npm tarball has ${f#package/}" || bad "npm tarball lacks ${f#package/}"
   done
   # The tarball can be served before the dist-tag moves.

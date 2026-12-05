@@ -4,7 +4,7 @@ version = "0.6.2"
 edition = "2024"
 rust-version = "1.95"
 description = "WebAssembly bindings for kepubverto — convert EPUB to KEPUB in the browser, no upload."
-license = "AGPL-3.0-only OR LicenseRef-veripublica-Commercial"
+license = "AGPL-3.0-only"
 # npm's canonical repository.url form. Not published to crates.io; its only
 # consumer is wasm-pack → the npm package under the @veripublica scope.
 repository = "git+https://github.com/veripublica/kepubverto.git"

@@ -373,9 +373,11 @@ in `docs/SPANS.md`.
 
 ## Contributing and licence
 
-AGPL-3.0-only OR a commercial licence; `LICENSING.md` explains which applies to
-what. External contributions are not accepted yet, because the dual licence
-requires one copyright holder.
+Pull requests are welcome under AGPL-3.0-only (`CONTRIBUTING.md`); contributors
+keep their copyright and sign nothing. Issues are welcome too.
+
+`AGPL-3.0-only` (`LICENSE`, `LICENSING.md`). Until 0.6.2 kepubverto was also
+offered under a commercial licence; that offer has ended.
 
 "Kobo" stays out of the name and branding (a Rakuten trademark); "for Kobo
 e-readers" is fine.

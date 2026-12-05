@@ -132,27 +132,10 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         run: wasm-pack build kepubverto-wasm --target bundler --scope veripublica
 
-      # wasm-pack writes package.json's `files` list *before* it copies the
-      # licence files into pkg/, so on a clean checkout LICENSE-COMMERCIAL.md
-      # is present in the directory but absent from the list — and npm's
-      # always-include rules cover `LICENSE` but not that name. epubsana's
-      # 0.6.0 package went out without the commercial licence for exactly this
-      # reason. kepubverto is dual-licensed, and the commercial terms
-      # are how a closed embedder knows what they bought: list it explicitly.
-      - name: Include the commercial licence in the package
-        if: steps.check.outputs.skip == 'false'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp kepubverto-wasm/LICENSE-COMMERCIAL.md kepubverto-wasm/pkg/
-          jq '.files = ((.files // []) + ["LICENSE-COMMERCIAL.md"] | unique)' \
-            kepubverto-wasm/pkg/package.json > package.json.tmp
-          mv package.json.tmp kepubverto-wasm/pkg/package.json
-
-      # Assert on the *packed* file list rather than on pkg/, because that is
-      # where the two diverged: a file can sit in the directory and still not
-      # ship. This is the guard that would have caught epubsana's 0.6.0 omission.
-      - name: Verify both licences ship
+      # Assert on the *packed* file list rather than on pkg/: a file can sit in
+      # the directory and still not ship (epubsana 0.6.0 lost a licence file
+      # that way). npm always packs `LICENSE`; this makes sure of it.
+      - name: Verify the licence ships
         if: steps.check.outputs.skip == 'false'
         shell: bash
         run: |
@@ -170,7 +153,7 @@ jobs:
           files=$(jq -r '[.. | objects | select(has("path")) | .path] | .[]' <<< "$raw")
           echo "--- packed files ---"
           echo "$files"
-          for want in LICENSE LICENSE-COMMERCIAL.md; do
+          for want in LICENSE; do
             grep -qx "$want" <<< "$files" \
               || { echo "::error::$want is missing from the npm package"; exit 1; }
           done
