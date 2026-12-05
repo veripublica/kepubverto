@@ -72,6 +72,10 @@ pub struct Conversion {
     pub documents: Vec<Document>,
     /// The book is EPUB 3; otherwise EPUB 2. [`Reason::code_for`] takes it.
     pub epub3: bool,
+    /// The entries removed from the container, in its order: files a Mac's
+    /// archiver adds (`__MACOSX/…`, `.DS_Store`) that the book does not list
+    /// (docs/SPANS.md, "Leftover files from other tools").
+    pub removed: Vec<String>,
 }
 
 /// One content document and its outcome.
@@ -158,6 +162,11 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
     // "File names in the table of contents"). A respelled navigation document
     // is converted from its respelled text.
     let mut changed = names::respell(&mut c);
+    let removed: Vec<String> = c
+        .names()
+        .into_iter()
+        .filter(|n| container::is_leftover(n) && !package.listed.contains(n))
+        .collect();
     let mut documents = Vec::with_capacity(package.documents.len());
     for (path, media_type) in package.documents {
         let outcome = if !c.has(&path) {
@@ -187,10 +196,11 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
             outcome,
         });
     }
-    let epub = c.write(&changed)?;
+    let epub = c.write(&changed, &removed)?;
     Ok(Conversion {
         epub,
         documents,
         epub3: package.epub3,
+        removed,
     })
 }

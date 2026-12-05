@@ -53,6 +53,9 @@ pub struct Conversion {
     pub documents: Vec<Document>,
     /// Every content document is converted (now, or before this run).
     pub complete: bool,
+    /// The entries removed from the container: files a Mac's archiver adds
+    /// (`__MACOSX/…`, `.DS_Store`) that the book does not list.
+    pub removed: Vec<String>,
 }
 
 /// Convert an EPUB. `hyphens` mirrors the CLI's `--hyphens`: `"auto"` or
@@ -102,6 +105,7 @@ fn conversion(
     })?;
     let complete = c.complete();
     let epub3 = c.epub3;
+    let removed = c.removed;
     let documents = c
         .documents
         .into_iter()
@@ -127,6 +131,7 @@ fn conversion(
         epub: c.epub,
         documents,
         complete,
+        removed,
     })
 }
 

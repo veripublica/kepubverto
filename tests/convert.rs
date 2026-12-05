@@ -1077,3 +1077,102 @@ fn the_deepest_admitted_document_converts_and_one_more_is_left_alone() {
         Outcome::LeftAlone(Reason::TooLarge(_))
     ));
 }
+
+/// `book`'s entries, then `extra` (name, bytes), with the manifest's closing
+/// tag replaced by `manifest_end`.
+fn with_entries(input: &[u8], extra: &[(&str, &[u8])], manifest_end: &str) -> Vec<u8> {
+    let mut src = ZipArchive::new(Cursor::new(input)).unwrap();
+    let mut z = ZipWriter::new(Cursor::new(Vec::new()));
+    let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    for i in 0..src.len() {
+        let mut f = src.by_index(i).unwrap();
+        let name = f.name().unwrap().into_owned();
+        let mut data = Vec::new();
+        f.read_to_end(&mut data).unwrap();
+        if name.ends_with(".opf") {
+            data = String::from_utf8(data)
+                .unwrap()
+                .replace("</manifest>", manifest_end)
+                .into_bytes();
+        }
+        let options = if name == "mimetype" { stored } else { deflated };
+        z.start_file(name, options).unwrap();
+        z.write_all(&data).unwrap();
+    }
+    for (name, data) in extra {
+        if name.ends_with('/') {
+            z.add_directory(name.trim_end_matches('/'), deflated)
+                .unwrap();
+        } else {
+            z.start_file(*name, deflated).unwrap();
+            z.write_all(data).unwrap();
+        }
+    }
+    z.finish().unwrap().into_inner()
+}
+
+fn names(epub: &[u8]) -> Vec<String> {
+    let z = ZipArchive::new(Cursor::new(epub)).unwrap();
+    (0..z.len())
+        .map(|i| z.name_for_index(i).unwrap().unwrap().into_owned())
+        .collect()
+}
+
+/// A Mac's `__MACOSX/` and `.DS_Store` go, unless the book lists them; every
+/// other entry stays, in its place (docs/SPANS.md, "Leftover files from other
+/// tools").
+#[test]
+fn leftover_files_from_a_mac_are_removed_unless_listed() {
+    let doc = page(EPUB3_HEAD, "<p>x</p>");
+    let junk: &[u8] = b"\x00\x05\x16\x07junk";
+    let input = with_entries(
+        &book(true, &[&doc]),
+        &[
+            ("__MACOSX/", b""),
+            ("__MACOSX/OEBPS/._c0.xhtml", junk),
+            (".DS_Store", junk),
+            ("OEBPS/Text/.DS_Store", junk),
+            ("OEBPS/.DS_Store", junk),
+            ("OEBPS/._style.css", junk),
+            ("OEBPS/Thumbs.db", junk),
+        ],
+        r#"<item id="ds" href=".DS_Store" media-type="application/octet-stream"/></manifest>"#,
+    );
+    let c = convert(&input).unwrap();
+    assert_eq!(
+        c.removed,
+        [
+            "__MACOSX/",
+            "__MACOSX/OEBPS/._c0.xhtml",
+            ".DS_Store",
+            "OEBPS/Text/.DS_Store"
+        ]
+    );
+    let kept: Vec<String> = names(&input)
+        .into_iter()
+        .filter(|n| !c.removed.contains(n))
+        .collect();
+    assert_eq!(names(&c.epub), kept);
+    for name in kept.iter().filter(|n| *n != "OEBPS/Text/c0.xhtml") {
+        assert_eq!(raw_entry(&input, name), raw_entry(&c.epub, name), "{name}");
+    }
+    // Graded before and after: the OPF-003s of the `__MACOSX` files go
+    // (epubveri passes over `.DS_Store`), nothing is added.
+    let findings = |b: &[u8]| {
+        let mut v: Vec<String> = epubveri::validate_bytes(b.to_vec())
+            .messages
+            .iter()
+            .map(|m| format!("{} {:?} {}", m.id, m.severity, m.text))
+            .collect();
+        v.sort();
+        v
+    };
+    let (before, after) = (findings(&input), findings(&c.epub));
+    let added: Vec<&String> = after.iter().filter(|f| !before.contains(f)).collect();
+    assert!(added.is_empty(), "added: {added:?}");
+    assert!(after.len() < before.len(), "{before:?}");
+    assert!(!after.iter().any(|f| f.contains("RSC-001")), "{after:?}");
+    // A second run has nothing left to remove.
+    assert!(convert(&c.epub).unwrap().removed.is_empty());
+}

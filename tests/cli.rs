@@ -80,7 +80,7 @@ fn a_converted_book_is_ok_with_its_output_and_summary() {
         i["summary"],
         serde_json::json!({
             "documents": 1, "converted": 1, "already_converted": 0,
-            "nothing_to_do": 0, "left_alone": 0, "spans": 2
+            "nothing_to_do": 0, "left_alone": 0, "spans": 2, "removed": 0
         })
     );
     assert_eq!(i["items"], serde_json::json!([]));

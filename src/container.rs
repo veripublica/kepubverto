@@ -9,7 +9,7 @@
 //! sizes and the data-descriptor flag; a method other than stored becomes
 //! deflated. The archive comment is kept.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Read};
 
 use flate2::read::DeflateDecoder;
@@ -52,6 +52,13 @@ impl<'a> Container<'a> {
             zip,
             inflated: 0,
         })
+    }
+
+    /// Every entry's name, in central-directory order.
+    pub fn names(&self) -> Vec<String> {
+        (0..self.zip.len())
+            .filter_map(|i| self.zip.name_for_index(i)?.ok().map(|n| n.into_owned()))
+            .collect()
     }
 
     pub fn has(&self, name: &str) -> bool {
@@ -120,10 +127,18 @@ impl<'a> Container<'a> {
         Ok(data)
     }
 
-    /// Write the container again, with `changed` entries replaced.
-    pub fn write(self, changed: &BTreeMap<String, Vec<u8>>) -> Result<Vec<u8>, Error> {
+    /// Write the container again, with `changed` entries replaced and
+    /// `removed` entries left out.
+    pub fn write(
+        self,
+        changed: &BTreeMap<String, Vec<u8>>,
+        removed: &[String],
+    ) -> Result<Vec<u8>, Error> {
         let mut out = Writer::new(self.src);
         for raw in layout(self.src)? {
+            if removed.contains(&raw.name) {
+                continue;
+            }
             match changed.get(&raw.name) {
                 Some(data) => out.rewrite(&raw, data)?,
                 None => out.copy(&raw),
@@ -139,6 +154,16 @@ pub struct Package {
     /// The content documents (`application/xhtml+xml`, and `text/html`), in
     /// manifest order: container path and media type as the manifest gives it.
     pub documents: Vec<(String, String)>,
+    /// Every path the manifest lists, whatever its media type, and the
+    /// package document's own: entries that are never removed.
+    pub listed: BTreeSet<String>,
+}
+
+/// A file a Mac's archiver adds to a ZIP: anything in a top-level `__MACOSX`
+/// folder, and `.DS_Store` in any folder (docs/SPANS.md, "Leftover files from
+/// other tools"). Compared exactly, letter case included.
+pub fn is_leftover(name: &str) -> bool {
+    name.split('/').next() == Some("__MACOSX") || name.rsplit('/').next() == Some(".DS_Store")
 }
 
 /// The package document's path, from `META-INF/container.xml`.
@@ -174,9 +199,13 @@ pub fn package(c: &mut Container) -> Result<Package, Error> {
     let base = rootfile.rsplit_once('/').map_or("", |(dir, _)| dir);
 
     let mut documents: Vec<(String, String)> = Vec::new();
+    let mut listed = BTreeSet::from([rootfile.clone()]);
     for item in root.descendants().filter(|n| {
         n.has_tag_name("item") && n.parent().is_some_and(|p| p.has_tag_name("manifest"))
     }) {
+        if let Some(href) = item.attribute("href") {
+            listed.insert(resolve(base, &percent_decode(href)));
+        }
         // `text/html` is not a content-document type in either EPUB version,
         // but kepubify converts such items, and so do we when they parse as
         // XML, so that their ids match (docs/SPANS.md).
@@ -193,7 +222,11 @@ pub fn package(c: &mut Container) -> Result<Package, Error> {
             documents.push((path, media_type.to_ascii_lowercase()));
         }
     }
-    Ok(Package { epub3, documents })
+    Ok(Package {
+        epub3,
+        documents,
+        listed,
+    })
 }
 
 fn text(bytes: &[u8], name: &str) -> Result<String, Error> {
@@ -261,6 +294,29 @@ mod tests {
         assert_eq!(resolve("OEBPS/a", "../b/c.xhtml"), "OEBPS/b/c.xhtml");
         assert_eq!(resolve("", "c.xhtml"), "c.xhtml");
         assert_eq!(resolve("OEBPS", "./c.xhtml#x"), "OEBPS/c.xhtml");
+    }
+
+    #[test]
+    fn leftovers_are_the_macs_and_nothing_else() {
+        for name in [
+            "__MACOSX/",
+            "__MACOSX/OEBPS/._c1.xhtml",
+            ".DS_Store",
+            "OEBPS/Images/.DS_Store",
+        ] {
+            assert!(is_leftover(name), "{name}");
+        }
+        for name in [
+            "OEBPS/__MACOSX/x",
+            "__macosx/x",
+            "OEBPS/._c1.xhtml",
+            "OEBPS/.ds_store",
+            "OEBPS/x.DS_Store",
+            "Thumbs.db",
+            "mimetype",
+        ] {
+            assert!(!is_leftover(name), "{name}");
+        }
     }
 
     #[test]

@@ -27,6 +27,9 @@ Where the NCX or the navigation document spells a file differently from the
 manifest (`%27` against `'`), both are written in one valid spelling, because
 Kobo's renderer otherwise counts the book twice (kepubify#107; `docs/SPANS.md`,
 "File names in the table of contents").
+It also removes the files a Mac's archiver adds to a ZIP (`__MACOSX/…`,
+`.DS_Store`) when the book does not list them (`docs/SPANS.md`, "Leftover
+files from other tools").
 A content document is every manifest item of type `application/xhtml+xml`,
 the navigation document included, or `text/html`.
 
@@ -38,12 +41,12 @@ Rules the code follows:
   offsets and our markup is inserted at them. Nothing is re-serialized. Entries
   the conversion does not change are copied verbatim, headers included. A
   converted entry keeps its header fields.
-- **Span ids match kepubify 4.x** (`kobo.P.S`), so reading positions and
-  highlights survive a switch. Where a span would be invalid, it is counted and
-  not written: the spans present are a subset of kepubify's, with the same ids.
-  This is verified by running kepubify, not assumed. kepubify makes no promise
-  of identical output across its own versions, and has said v5 will not count
-  these skipped places (pgaskin/kepubify#119).
+- **Span ids match kepubify 5.0.0** (`kobo.P.S`; 4.0.4 until 0.5.3), so
+  reading positions and highlights survive a switch. Where a span would be
+  invalid, it is counted and not written: the spans present are a subset of
+  kepubify's, with the same ids. This is verified by running kepubify, not
+  assumed. kepubify makes no promise of identical output across its own
+  versions.
 - **Fresh code.** No kepubify code, and no translation of it. Behaviour is
   written in `docs/SPANS.md` first and the code from that. kepubify is only a
   black-box test oracle. `LICENSING.md` says so; if that ever changes, its
@@ -71,7 +74,7 @@ Rules the code follows:
   the document. A reference that differs only in letter case is a broken one,
   left to epubsana.
 - **It does not yet offer** kepubify's smart punctuation, find and replace,
-  fullscreen CSS, character-set rewriting, or leftover-file removal. Each comes
+  fullscreen CSS, or character-set rewriting. Each comes
   in its own release, with its own section in `docs/SPANS.md`. It never adds a
   generated title page.
 
@@ -155,8 +158,11 @@ documents by outcome:
 
 ```json
 "summary": { "documents": 12, "converted": 11, "already_converted": 0,
-             "nothing_to_do": 0, "left_alone": 1, "spans": 4210 }
+             "nothing_to_do": 0, "left_alone": 1, "spans": 4210,
+             "removed": 2 }
 ```
+
+`removed` counts the leftover files taken out of the container.
 
 Each document left as it was is one `finding`, with its path as `location` and
 the reason as `message`. The `code` is epubcheck's where epubcheck grades the
@@ -224,7 +230,8 @@ std::fs::write("book.kepub.epub", &conversion.epub)?;
 - `Options { hyphens: Option<Hyphens>, css: Vec<String> }` mirrors `--hyphens`
   and `--css`.
 - `Conversion` holds `epub`, `documents` (one `Document { path, media_type,
-  outcome }` per content document, in manifest order) and `epub3`, plus
+  outcome }` per content document, in manifest order), `epub3` and `removed`
+  (the leftover entries taken out, in container order), plus
   `left_alone()`, `complete()` and `spans()`.
 - `Error` is `NotAnEpub`, `TooLarge`, `Unreadable`, `Write` or `Css`. A document
   that cannot be converted is not an error: it is an `Outcome` with a `Reason`.

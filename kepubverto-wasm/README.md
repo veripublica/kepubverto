@@ -23,6 +23,7 @@ await init();
 const r = convert(new Uint8Array(await file.arrayBuffer()));
 // r.epub:      Uint8Array, the converted book → save as <name>.kepub.epub
 // r.complete:  every content document was converted
+// r.removed:   leftover files taken out of the book (__MACOSX/…, .DS_Store)
 // r.documents: [{ path, outcome, spans, reason?, code?, severity? }]
 //   outcome: "converted" | "already_converted" | "nothing_to_do" | "left_alone"
 //   reason:  why a document was left as it was, for a person to read

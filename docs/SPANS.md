@@ -714,6 +714,39 @@ or around such an element, EPUBCheck reports the same element twice, once at
 the element and again where the span ends. The fault and its place are those
 of the input, and epubveri reports it once, as before the conversion.
 
+## Leftover files from other tools
+
+**Status: built, not yet released** (Baris, 2026-12-05). A default, with no
+option, as in kepubify.
+
+When a Mac makes a ZIP archive, it adds files that are not part of the book.
+Two kinds are removed from the container:
+
+- every entry in a top-level `__MACOSX` folder, the folder's own entry
+  included: resource forks and Finder information, such as
+  `__MACOSX/OEBPS/._c1.xhtml`;
+- every entry whose file name is `.DS_Store`, in any folder: Finder's view
+  settings.
+
+Names are compared exactly, letter case included, as the Mac writes them. No
+reading system opens these files. epubveri reports each file in `__MACOSX` as
+one the manifest does not list (OPF-003, usage), and passes over `.DS_Store`
+(0.55.0). Removing them takes those findings away and adds none. None of the
+575 books on the test shelf has either (2026-12-05).
+
+An entry is kept, whatever its name, when the package document's manifest
+lists it, or when `META-INF/container.xml` names it as the package document.
+Removing it would leave a reference to a missing file (RSC-001), an error.
+Other files are left alone: a `._` file outside `__MACOSX`, `Thumbs.db`,
+`desktop.ini`.
+
+Every other entry keeps its bytes and its place, and the entries keep their
+order. The run reports how many entries it removed.
+
+kepubify 5.0.0 removes the same files without an option *(oracle,
+2026-12-05)*, and `Thumbs.db` too. It also removes a `.DS_Store` that the
+manifest lists, so the book becomes invalid (RSC-001).
+
 ## What kepubverto does not do (in this version)
 
 kepubify also changes things this version leaves alone:
@@ -721,7 +754,8 @@ kepubify also changes things this version leaves alone:
 - character-set declarations in content documents;
 - the OPF (cover metadata); its one OPF change is a file name's spelling
   ([File names in the table of contents](#file-names-in-the-table-of-contents));
-- leftover files from other tools (`__MACOSX/`, `.DS_Store`, …);
+- leftover files other than `__MACOSX` and `.DS_Store`, such as `Thumbs.db`
+  ([Leftover files from other tools](#leftover-files-from-other-tools));
 - optional features: smart punctuation, find and replace, fullscreen CSS,
   extra CSS, a generated title page. (Hyphenation is in: see
   [Hyphenation](#hyphenation---hyphens).)

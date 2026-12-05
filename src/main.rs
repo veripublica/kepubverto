@@ -376,6 +376,13 @@ fn print_report(c: &Conversion, input: &str, out: &Path) {
     if left > 0 {
         line.push_str(&format!(", {left} left as they were"));
     }
+    if !c.removed.is_empty() {
+        line.push_str(&format!(
+            ", {} leftover file{} removed",
+            c.removed.len(),
+            if c.removed.len() == 1 { "" } else { "s" }
+        ));
+    }
     println!("{line}");
     println!("wrote {}", out.display());
 }
@@ -391,6 +398,8 @@ struct Summary {
     nothing_to_do: usize,
     left_alone: usize,
     spans: usize,
+    /// Leftover files removed from the container (`__MACOSX/…`, `.DS_Store`).
+    removed: usize,
 }
 
 /// No tool-owned item `data` yet.
@@ -408,6 +417,7 @@ fn input_converted(c: &Conversion, input: &str, out: &Path) -> Input<Summary, Da
         nothing_to_do: count(|o| matches!(o, Outcome::NothingToDo)),
         left_alone: count(|o| matches!(o, Outcome::LeftAlone(_))),
         spans: c.spans(),
+        removed: c.removed.len(),
     };
     let items = c
         .documents
