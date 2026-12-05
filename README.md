@@ -4,7 +4,7 @@ kepubverto converts an EPUB to a KEPUB, for people who read on a Kobo. A KEPUB i
 
 I got into e-books after a book I wanted to read failed to display correctly on my Kobo. Later I noticed that some books that passed validation stopped passing once they were converted to KEPUB, and that is why I wrote this.
 
-The easiest way to use it is [the web page](https://veripublica.github.io/kepubverto/). Your book stays in your browser and nothing is uploaded. There is also a [calibre plugin](https://github.com/veripublica/calibre-plugins).
+The easiest way to use it is [the web page](https://veripublica.github.io/kepubverto/). Your book stays in your browser and nothing is uploaded. There are also plugins for [calibre](https://github.com/veripublica/calibre-plugins) and [Sigil](https://github.com/veripublica/sigil-plugins).
 
 For the command line, download a binary from the [latest release](https://github.com/veripublica/kepubverto/releases/latest), or install it with `cargo install --locked kepubverto`. Then run:
 
