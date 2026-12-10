@@ -720,6 +720,16 @@ A/B graded by epubveri 0.51.2, with no option and with
 those options: findings added 0 at every severity, the same exit codes, spans
 identical to kepubify 5.0.0's in the same 546 books.
 
+The 0.8.0 run (2026-12-10: epubveri 0.58.0, styloria 0.25.0, `--hyphens` not
+applied in EPUB 2), the shelf now 686 books, graded by epubveri 0.58.0, which
+holds EPUB 2 style sheets to CSS2: with no option, and with `--hyphens auto`
+plus `--css 'p:after { content: "<&" }'` and
+`--css 'p { text-indent: 1.5em !important }'` (CSS2's `:after`, since EPUB 2
+refuses `::after` now): findings added 0 at every severity, exit 0 in 684 books
+and 1 in 2 (a manifest item missing from the container, in the input), spans
+identical to kepubify 5.0.0's in 667. With the options, `--hyphens` was not
+applied, with its warning, in the 591 EPUB 2 books.
+
 EPUBCheck 5.4.0 counts more errors after the conversion in 9 EPUB 2 books of
 the shelf (2026-11-14), all of them invalid already: a `u` or `font` element,
 which XHTML 1.1 does not have, or an `img` without `alt`. With a span inside

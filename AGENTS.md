@@ -5,7 +5,7 @@ true at every release. What the conversion does, rule by rule, and every
 measurement run are in [`docs/SPANS.md`](docs/SPANS.md). Past changes:
 `CHANGELOG.md`. API docs: <https://docs.rs/kepubverto>.
 
-Figures below name the versions they were measured on. Current version: 0.7.1.
+Figures below name the versions they were measured on. Current version: 0.8.0.
 
 ## Scope
 
@@ -281,13 +281,15 @@ as already converted: converting twice changes nothing.
 
 ## Measurements
 
-From the test shelf, 562 real books, kepubify 5.0.0 as the oracle (4.0.4 until
+From the test shelf, 686 real books, kepubify 5.0.0 as the oracle (4.0.4 until
 2026-11-22). The shelf is private and never goes to public CI. Latest run:
-2026-11-29, graded by epubveri 0.51.2, with no option and with `--hyphens auto`
-plus two `--css` values. Every earlier run is in `docs/SPANS.md`.
+2026-12-10 (0.8.0), graded by epubveri 0.58.0, with no option and with
+`--hyphens auto` plus two `--css` values. Every earlier run is in
+`docs/SPANS.md`.
 
 - Findings added by the conversion, every severity: **0**.
-- Books whose spans are identical to kepubify 5.0.0's: **546**. In the other 16,
+- Books whose spans are identical to kepubify 5.0.0's: **667**; 19 differ, not
+  yet analysed one by one. In the 16 of the 562-book shelf,
   as analysed on 2026-11-22: 8 have a block inside a `p`, which kepubify's HTML
   parser rebuilds; 5 have spans left out where they would be invalid, the rest
   carrying kepubify's ids; 2 have matching ids with text that differs where
