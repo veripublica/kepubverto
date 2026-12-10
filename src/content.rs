@@ -143,6 +143,9 @@ pub mod codes {
     /// `application/xhtml+xml`, where epubcheck's grade (RSC-027) is a
     /// warning, and in any EPUB 2 item, where OCF 2.0.1 § 1.3 allows UTF-16.
     pub const KEPUB_006: &str = "KEPUB-006";
+    /// `--hyphens` was not applied: the book is EPUB 2, whose style sheets
+    /// are CSS2, and CSS2 has no `hyphens`. A warning: the book is converted.
+    pub const KEPUB_007: &str = "KEPUB-007";
 }
 
 impl Reason {

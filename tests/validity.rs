@@ -123,7 +123,7 @@ fn findings(epub: &[u8]) -> Vec<String> {
         .collect()
 }
 
-fn stays_valid(epub3: bool, options: kepubverto::Options) {
+fn stays_valid(epub3: bool, options: kepubverto::Options) -> kepubverto::Conversion {
     let input = book(epub3);
     assert_eq!(
         findings(&input),
@@ -138,50 +138,61 @@ fn stays_valid(epub3: bool, options: kepubverto::Options) {
         c.spans()
     );
     assert_eq!(findings(&c.epub), Vec::<String>::new());
+    c
 }
 
 #[test]
 fn a_valid_epub3_stays_valid() {
-    stays_valid(true, Default::default());
+    let _ = stays_valid(true, Default::default());
 }
 
 #[test]
 fn a_valid_epub2_stays_valid() {
-    stays_valid(false, Default::default());
+    let _ = stays_valid(false, Default::default());
 }
 
 /// Every `--hyphens` value, in both versions: the added CSS and its
-/// `<style>` element add no finding either.
+/// `<style>` element add no finding either. EPUB 2 gets none (CSS2 has no
+/// `hyphens`), and says so.
 #[test]
 fn hyphens_keeps_a_valid_book_valid() {
     for epub3 in [true, false] {
         for h in [kepubverto::Hyphens::Auto, kepubverto::Hyphens::None] {
-            stays_valid(
+            let c = stays_valid(
                 epub3,
                 kepubverto::Options {
                     hyphens: Some(h),
                     ..Default::default()
                 },
             );
+            assert_eq!(c.hyphens_skipped, !epub3);
         }
     }
 }
 
 /// `--css` with what a user might write, markup characters in its text
 /// included, in both versions: the element and its CSS add no finding.
+/// EPUB 2 takes CSS2 only, so its values use CSS2's syntax.
 #[test]
 fn css_keeps_a_valid_book_valid() {
-    let css = vec![
-        "p { text-indent: 1.5em; margin: 0 }".to_string(),
-        r#"blockquote::before { content: "<< & >>" } /* a & b < c */"#.to_string(),
-        "@media (max-width: 600px) { h1 { font-size: 1.2em !important } }".to_string(),
-    ];
+    let css = |epub3: bool| {
+        let (before, media) = if epub3 {
+            ("::before", "@media (max-width: 600px)")
+        } else {
+            (":before", "@media print")
+        };
+        vec![
+            "p { text-indent: 1.5em; margin: 0 }".to_string(),
+            format!(r#"blockquote{before} {{ content: "<< & >>" }} /* a & b < c */"#),
+            format!("{media} {{ h1 {{ font-size: 1.2em !important }} }}"),
+        ]
+    };
     for epub3 in [true, false] {
-        stays_valid(
+        let _ = stays_valid(
             epub3,
             kepubverto::Options {
                 hyphens: Some(kepubverto::Hyphens::Auto),
-                css: css.clone(),
+                css: css(epub3),
             },
         );
     }

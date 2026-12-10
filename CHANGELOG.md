@@ -8,6 +8,36 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- **EPUB 2: `--hyphens` is not applied, with a warning.** EPUB 2 style sheets
+  are CSS2, which has no `hyphens` property, and a Kobo reads only the
+  prefixed `-webkit-hyphens`, which CSS2 does not allow either. From epubveri
+  0.58.0 on both are an error in an EPUB 2 book (CSS-008), so the rule would
+  make a valid book invalid. The book is converted without it; the CLI prints
+  a warning, and `--format json` carries a `KEPUB-007` finding at `warning`
+  (the exit code is unchanged). EPUB 3 is not affected.
+- **EPUB 2: a `--css` value that goes beyond CSS2 is refused** (exit 2,
+  nothing written), as epubveri 0.58.0 grades it: `::before` where CSS2 writes
+  `:before`, a media query where CSS2 takes a media type, a property or value
+  CSS2 does not define.
+- epubveri 0.58.0 (was 0.56.0) and styloria 0.25.0 (was 0.24.0), the versions
+  epubveri 0.58.0 and epubsana 0.52.0 use; with them memchr 2.8.4,
+  getrandom 0.4.4 and r-efi 7.2.0.
+
+### Added
+
+- `Conversion::hyphens_skipped`, and `hyphens_skipped` in the WebAssembly
+  result: `hyphens` was asked for and not applied, because the book is EPUB 2.
+
+### Security
+
+- serde_json 1.0.157 (was 1.0.154), for RUSTSEC-2026-0649, -0650 and -0659,
+  and serde 1.0.230 (1.0.229 is yanked). kepubverto writes JSON and parses
+  none, so none of the three reached it.
+
 ## [0.7.1] - 2026-12-06
 
 ### Fixed

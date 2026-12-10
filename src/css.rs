@@ -285,6 +285,24 @@ mod tests {
     }
 
     #[test]
+    fn epub2_takes_css2_only() {
+        // EPUB 2 style sheets are CSS2 (epubveri's CSS-008); EPUB 3 takes
+        // what CSS has now.
+        for css in [
+            "p::before { content: \"x\" }",
+            "p { hyphens: auto }",
+            "@media (max-width: 600px) { p { margin: 0 } }",
+        ] {
+            assert!(prepare_one(css, true).is_ok(), "{css}");
+            let Err(CssReason::Findings(f)) = prepare_one(css, false) else {
+                panic!("{css}: {:?}", prepare_one(css, false));
+            };
+            assert!(f.iter().all(|f| f.id == "CSS-008"), "{css}: {f:?}");
+        }
+        assert!(prepare_one("p:before { content: \"x\" }", false).is_ok());
+    }
+
+    #[test]
     fn nothing_to_write_is_refused() {
         for css in ["", "   ", "/* only a comment */"] {
             assert_eq!(one(css), Err(CssReason::Empty), "{css:?}");

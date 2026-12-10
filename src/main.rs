@@ -35,7 +35,8 @@ OPTIONS:
                             (none) in every converted document. auto leaves
                             headings, table cells and the book's own
                             per-element choices alone; none overrides the
-                            book. Without it, the book decides.
+                            book. Without it, the book decides. Not applied to
+                            an EPUB 2 book (CSS2 has no hyphens): a warning.
         --css <CSS>         Add this CSS to every converted document, after
                             kepubverto's own rules; repeat it to add more.
                             Refused (exit 2, nothing written) if it refers to a
@@ -351,6 +352,9 @@ fn execute(run: &Run) -> Result<ExitCode, Stop> {
         for (path, reason) in conversion.left_alone() {
             eprintln!("warning: {path} was left as it was: {reason}");
         }
+        if conversion.hyphens_skipped {
+            eprintln!("warning: {HYPHENS_SKIPPED}");
+        }
         print_report(&conversion, &run.input, &out);
     }
     Ok(if conversion.complete() {
@@ -386,6 +390,10 @@ fn print_report(c: &Conversion, input: &str, out: &Path) {
     println!("{line}");
     println!("wrote {}", out.display());
 }
+
+/// Why `--hyphens` did nothing (docs/SPANS.md, "Hyphenation").
+const HYPHENS_SKIPPED: &str = "--hyphens was not applied: this book is EPUB 2, \
+     whose style sheets are CSS2, and CSS2 has no hyphens property";
 
 /// kepubverto's per-input `summary` (FORMATS §2, tool-owned): how many
 /// content documents came to each outcome, and the spans added. No severity
@@ -437,6 +445,17 @@ fn input_converted(c: &Conversion, input: &str, out: &Path) -> Input<Summary, Da
             }
             _ => None,
         })
+        .chain(c.hyphens_skipped.then(|| {
+            Item::finding(
+                kepubverto::codes::KEPUB_007.to_string(),
+                None,
+                "warning",
+                None,
+                None,
+                HYPHENS_SKIPPED.to_string(),
+                None,
+            )
+        }))
         .collect();
     Input::transformed(
         input.to_string(),

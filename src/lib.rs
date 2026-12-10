@@ -76,6 +76,10 @@ pub struct Conversion {
     /// archiver adds (`__MACOSX/…`, `.DS_Store`) that the book does not list
     /// (docs/SPANS.md, "Leftover files from other tools").
     pub removed: Vec<String>,
+    /// [`Options::hyphens`] was set and not applied, because the book is
+    /// EPUB 2: EPUB 2 style sheets are CSS2, which has no `hyphens` property
+    /// (docs/SPANS.md, "Hyphenation"). The book is converted without it.
+    pub hyphens_skipped: bool,
 }
 
 /// One content document and its outcome.
@@ -120,7 +124,8 @@ impl Conversion {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Options {
     /// Append a rule that sets hyphenation on or off in every converted
-    /// document (the CLI's `--hyphens`). `None` leaves it to the book.
+    /// document (the CLI's `--hyphens`). `None` leaves it to the book. Not
+    /// applied to an EPUB 2 book ([`Conversion::hyphens_skipped`]).
     pub hyphens: Option<Hyphens>,
     /// CSS to append to every converted document, in this order, in one
     /// `<style>` after the others (the CLI's `--css`; docs/SPANS.md, "Extra
@@ -162,6 +167,10 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
     // "File names in the table of contents"). A respelled navigation document
     // is converted from its respelled text.
     let mut changed = names::respell(&mut c);
+    // CSS2 has no `hyphens`: an EPUB 2 book gets none (docs/SPANS.md,
+    // "Hyphenation").
+    let hyphens_skipped = options.hyphens.is_some() && !package.epub3;
+    let hyphens = options.hyphens.filter(|_| package.epub3);
     let removed: Vec<String> = c
         .names()
         .into_iter()
@@ -179,7 +188,7 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
             match read {
                 Ok(Some(bytes)) => {
                     let (outcome, out) =
-                        content::convert(&bytes, package.epub3, options.hyphens, css.as_deref());
+                        content::convert(&bytes, package.epub3, hyphens, css.as_deref());
                     if let Some(out) = out {
                         changed.insert(path.clone(), out);
                     }
@@ -202,5 +211,6 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
         documents,
         epub3: package.epub3,
         removed,
+        hyphens_skipped,
     })
 }

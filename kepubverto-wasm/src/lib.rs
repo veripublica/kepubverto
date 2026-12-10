@@ -56,11 +56,14 @@ pub struct Conversion {
     /// The entries removed from the container: files a Mac's archiver adds
     /// (`__MACOSX/…`, `.DS_Store`) that the book does not list.
     pub removed: Vec<String>,
+    /// `hyphens` was given and not applied: the book is EPUB 2, whose style
+    /// sheets are CSS2, which has no `hyphens` property.
+    pub hyphens_skipped: bool,
 }
 
 /// Convert an EPUB. `hyphens` mirrors the CLI's `--hyphens`: `"auto"` or
 /// `"none"` adds CSS that turns hyphenation on or off; leave it out to let the
-/// book decide. `css` mirrors `--css`, one string per value: CSS added to
+/// book decide. An EPUB 2 book gets none (`hyphens_skipped`). `css` mirrors `--css`, one string per value: CSS added to
 /// every converted document, after kepubverto's own. Throws on any other
 /// `hyphens` value, on a refused `css` value (the message says why, prefixed
 /// `extra CSS:`, plus `value N` when there are several), and when the book
@@ -106,6 +109,7 @@ fn conversion(
     let complete = c.complete();
     let epub3 = c.epub3;
     let removed = c.removed;
+    let hyphens_skipped = c.hyphens_skipped;
     let documents = c
         .documents
         .into_iter()
@@ -132,6 +136,7 @@ fn conversion(
         documents,
         complete,
         removed,
+        hyphens_skipped,
     })
 }
 

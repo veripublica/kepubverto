@@ -31,7 +31,7 @@ what it adds. The conversion itself adds structural markup: `koboSpan`
 wrappers around sentences and images, with identifiers derived mechanically
 from their position (where one starts or ends inside a CDATA section, that
 section is closed and opened again around the tag); the `book-columns` / `book-inner` wrapper divs; and one small
-`<style>` rule for them. If you ask for it (`--hyphens`), one more `<style>`
+`<style>` rule for them. If you ask for it (`--hyphens`, EPUB 3 books only), one more `<style>`
 rule that turns hyphenation on or off; with `--css`, one more `<style>`
 holding the CSS you supply. Where the table of contents and the manifest
 spell a file name differently, it writes both the same way, so that a Kobo

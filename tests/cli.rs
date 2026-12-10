@@ -12,6 +12,11 @@ const HEAD: &str = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html>\
 
 /// An EPUB 3 book with one content document per body.
 fn book(bodies: &[&str]) -> Vec<u8> {
+    book_in("3.0", bodies)
+}
+
+/// The same in package `version`.
+fn book_in(version: &str, bodies: &[&str]) -> Vec<u8> {
     let items: String = (0..bodies.len())
         .map(|i| {
             format!(r#"<item id="c{i}" href="c{i}.xhtml" media-type="application/xhtml+xml"/>"#)
@@ -21,7 +26,7 @@ fn book(bodies: &[&str]) -> Vec<u8> {
         .map(|i| format!(r#"<itemref idref="c{i}"/>"#))
         .collect();
     let opf = format!(
-        r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:x</dc:identifier><dc:title>T</dc:title><dc:language>en</dc:language></metadata><manifest>{items}</manifest><spine>{spine}</spine></package>"#
+        r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="{version}" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:x</dc:identifier><dc:title>T</dc:title><dc:language>en</dc:language></metadata><manifest>{items}</manifest><spine>{spine}</spine></package>"#
     );
     let mut z = ZipWriter::new(Cursor::new(Vec::new()));
     let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
@@ -184,4 +189,31 @@ fn a_refused_css_writes_nothing_and_says_why() {
         String::from_utf8_lossy(&out.stderr),
         "error: --css value 2: line 1, column 17: refers to 'x.png'; extra CSS cannot refer to files\n"
     );
+}
+
+#[test]
+fn hyphens_on_an_epub2_book_is_a_warning_not_a_failure() {
+    let d = dir("json-hyphens-epub2");
+    let input = d.join("book.epub");
+    std::fs::write(&input, book_in("2.0", &["<p>One.</p>"])).unwrap();
+    let i = input.to_str().unwrap();
+
+    let out = run(&["-i", i, "--format", "json", "--hyphens", "auto"]);
+    assert_eq!(out.status.code(), Some(0));
+    let env = envelope(&out);
+    assert_eq!(env["status"], "ok");
+    let items = env["inputs"][0]["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1, "{items:?}");
+    assert_eq!(items[0]["code"], "KEPUB-007");
+    assert_eq!(items[0]["severity"], "warning");
+
+    let out = run(&["-i", i, "-f", "--hyphens", "none"]);
+    assert_eq!(out.status.code(), Some(0));
+    let err = String::from_utf8(out.stderr).unwrap();
+    assert!(err.contains("warning: --hyphens was not applied"), "{err}");
+
+    // EPUB 3 takes it, with no warning.
+    std::fs::write(&input, book(&["<p>One.</p>"])).unwrap();
+    let out = run(&["-i", i, "-f", "--format", "json", "--hyphens", "auto"]);
+    assert_eq!(envelope(&out)["inputs"][0]["items"], serde_json::json!([]));
 }

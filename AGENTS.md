@@ -22,7 +22,7 @@ In each content document the conversion makes three insertions:
    contents of `<body>`.
 3. One `<style>` element at the end of `<head>`.
 
-On request it adds a second `<style>` (`--hyphens`) and a further one (`--css`).
+On request it adds a second `<style>` (`--hyphens`, EPUB 3 only) and a further one (`--css`).
 Where the NCX or the navigation document spells a file differently from the
 manifest (`%27` against `'`), both are written in one valid spelling, because
 Kobo's renderer otherwise counts the book twice (kepubify#107; `docs/SPANS.md`,
@@ -111,7 +111,7 @@ one `-i`, no positional paths, and no prompts off a TTY.
 | `-i, --input <PATH>` | The input. |
 | `-o, --output <PATH>` | The output file. Default `<input-stem>.kepub.epub`, beside the input. |
 | `-f, --force` | Allow replacing an existing output. Never lifts the output-equals-input refusal. |
-| `--hyphens <auto\|none>` | Turn hyphenation on or off in every converted document. `auto` leaves headings, table cells and the book's per-element choices alone; `none` overrides the book. Without it, the book decides. |
+| `--hyphens <auto\|none>` | Turn hyphenation on or off in every converted document. `auto` leaves headings, table cells and the book's per-element choices alone; `none` overrides the book. Without it, the book decides. Not applied to an EPUB 2 book (CSS2 has no `hyphens`): a warning, `KEPUB-007` in JSON. |
 | `--css <CSS>` | Add CSS to every converted document, after kepubverto's rules. Repeatable; all values go in one `<style>`. |
 | `--format <human\|json>` | Report format. Default `human`. |
 | `-V, --version` | Print the version, with the git hash when built from a checkout. |
@@ -185,6 +185,10 @@ alone is always at least an error, so the input is `problems` and the exit code
 | declares an entity that expands to markup | `KEPUB-004` | error |
 | cannot be read out of the container | `KEPUB-005` | error |
 
+`--hyphens` on an EPUB 2 book, which it is not applied to, is one more
+`finding` with no `location`: `KEPUB-007` at `warning`. It does not change the
+exit code.
+
 A book that cannot be read, or written after converting, is an input with
 `status: "error"` and exit `2`. A refusal (the output is the input, or exists
 without `-f`) and a usage error print no envelope, only a line on stderr.
@@ -230,8 +234,9 @@ std::fs::write("book.kepub.epub", &conversion.epub)?;
 - `Options { hyphens: Option<Hyphens>, css: Vec<String> }` mirrors `--hyphens`
   and `--css`.
 - `Conversion` holds `epub`, `documents` (one `Document { path, media_type,
-  outcome }` per content document, in manifest order), `epub3` and `removed`
-  (the leftover entries taken out, in container order), plus
+  outcome }` per content document, in manifest order), `epub3`, `removed`
+  (the leftover entries taken out, in container order) and `hyphens_skipped`
+  (`hyphens` asked for on an EPUB 2 book, which gets none), plus
   `left_alone()`, `complete()` and `spans()`.
 - `Error` is `NotAnEpub`, `TooLarge`, `Unreadable`, `Write` or `Css`. A document
   that cannot be converted is not an error: it is an `Outcome` with a `Reason`.
@@ -247,7 +252,7 @@ import init, { convert, version } from "@veripublica/kepubverto-wasm";
 
 await init();
 const r = convert(new Uint8Array(await file.arrayBuffer()));
-// r.epub, r.complete, r.documents
+// r.epub, r.complete, r.documents, r.removed, r.hyphens_skipped
 convert(bytes, "auto");                                  // --hyphens auto
 convert(bytes, undefined, ["p { text-indent: 1.5em }"]); // --css
 ```

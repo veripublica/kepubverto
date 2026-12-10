@@ -177,20 +177,30 @@ fn hyphens_appends_its_rule_after_the_style_rule() {
     let epub2 = book(false, &[&page(EPUB2_HEAD, "<p>x</p>")]);
 
     let c = convert_with(&epub3, &with_hyphens(Hyphens::Auto)).unwrap();
+    assert!(!c.hyphens_skipped);
     let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
     assert!(
         out.contains(&format!("{STYLE}<style>{auto}</style></head>")),
         "{out}"
     );
-
-    let c = convert_with(&epub2, &with_hyphens(Hyphens::None)).unwrap();
+    let c = convert_with(&epub3, &with_hyphens(Hyphens::None)).unwrap();
     let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
     assert!(
-        out.contains(&format!(
-            "{STYLE_EPUB2}<style type=\"text/css\">{none}</style></head>"
-        )),
+        out.contains(&format!("{STYLE}<style>{none}</style></head>")),
         "{out}"
     );
+
+    // EPUB 2 style sheets are CSS2, which has no `hyphens`: the book is
+    // converted without the rule, and the conversion says so.
+    for h in [Hyphens::Auto, Hyphens::None] {
+        let c = convert_with(&epub2, &with_hyphens(h)).unwrap();
+        assert!(c.hyphens_skipped);
+        assert!(c.complete());
+        let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
+        assert!(out.contains(&format!("{STYLE_EPUB2}</head>")), "{out}");
+        assert!(!out.contains("hyphens"), "{out}");
+    }
+    assert!(!convert(&epub2).unwrap().hyphens_skipped);
 
     // Without the option, nothing about hyphenation is added.
     let out = entry(&convert(&epub3).unwrap().epub, "OEBPS/Text/c0.xhtml");

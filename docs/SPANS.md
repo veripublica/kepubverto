@@ -47,7 +47,7 @@ The conversion changes three things in an XHTML content document:
    `<div id="book-columns"><div id="book-inner">…</div></div>`.
 3. It appends one `<style>` element to `<head>`.
 
-With `--hyphens`, it appends a second `<style>` element after that one
+With `--hyphens`, in EPUB 3, it appends a second `<style>` element after that one
 ([Hyphenation](#hyphenation---hyphens)), and with `--css`, one more after
 that ([Extra CSS](#extra-css---css)). Nothing else is optional. Outside the
 content documents, it changes one thing: the spelling of a file name where
@@ -346,10 +346,19 @@ otherwise get the rule twice, which is what kepubify itself does.
 ## Hyphenation (`--hyphens`)
 
 Off unless asked for. Without `--hyphens`, kepubverto adds nothing about
-hyphenation, and the book's own CSS decides. With it, a second `<style>`
-element is appended to `<head>`, right after the style rule, in the form the
-EPUB version allows: `<style>` in EPUB 3, `<style type="text/css">` in
-EPUB 2. Neither carries a class, so neither needs one the version forbids.
+hyphenation, and the book's own CSS decides. With it, in an EPUB 3 book, a
+second `<style>` element is appended to `<head>`, right after the style rule,
+with no class.
+
+**Not in EPUB 2** (since 0.8.0). EPUB 2 style sheets are CSS2 (OPS 2.0.1
+§ 1.3.7), and CSS2 has neither `hyphens` nor `-webkit-hyphens`, the one a
+Kobo reads (below). epubveri 0.58.0 grades both as an error in an EPUB 2 book
+(CSS-008), so no spelling both keeps the book valid and works on the device.
+The book is converted without the rule and the conversion says so: a warning
+on stderr, a `KEPUB-007` finding at `warning` in `--format json` (the exit code
+does not change), `Conversion::hyphens_skipped` in the crate. Until 0.7.1 the
+rule was written into EPUB 2 books as `<style type="text/css">`. This holds
+until the W3C's answer on CSS in EPUB 2 says otherwise.
 
 `--hyphens auto` writes:
 
@@ -368,7 +377,7 @@ Why each part is there:
 - **`-webkit-hyphens` and `hyphens`.** A Kobo Forma (software 4.38.23828,
   the kepub renderer at its default) hyphenates on `-webkit-hyphens` and
   ignores the standard property. The standard one is written too, for
-  readers and firmware that read it. Neither adds a finding.
+  readers and firmware that read it. Neither adds a finding in EPUB 3.
 - **`auto` has no `!important`.** It sets hyphenation on where the book says
   nothing. A rule the book sets on an element (`p { hyphens: manual }`) wins
   over `*`, so a publisher's explicit choice is kept.
@@ -457,7 +466,11 @@ A value is refused, and nothing is converted (exit 2), when:
   (`columns: stretch`, `font-family: ui-serif foo`) are refused, and
   `::part(a)::part(b)` is accepted. Since epubveri 0.48, CSS-001 is drawn only
   by a `direction` or `unicode-bidi` declaration the parsed style sheet keeps,
-  so `@supports foo { p { direction: rtl } }` is accepted in EPUB 3.
+  so `@supports foo { p { direction: rtl } }` is accepted in EPUB 3. Since
+  epubveri 0.58, EPUB 2 takes CSS2 only (CSS-008): `p::before` is refused
+  where `p:before` is accepted, and so are a media query
+  (`@media (max-width: 600px)`, where CSS2 takes `@media print`) and a
+  property or value CSS2 does not define.
 - **It is empty**, or holds only whitespace and comments.
 
 This checks the argument, not the book: kepubverto still does not validate
