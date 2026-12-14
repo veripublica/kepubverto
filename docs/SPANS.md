@@ -501,7 +501,7 @@ markup. kepubverto refuses such a value.
 
 ## The book's CSS through the wrapper (`--wrapper-style-fixes`)
 
-**Status: built, not released; due in 0.9.0, on by default** (Baris,
+**Status: since 0.9.0, on by default** (Baris,
 2026-12-14: first an option off by default, then, after the device test, on
 by default, with `--wrapper-style-fixes off` for kepubify's CSS; epublift and
 the web page show it as a switch). Name claimed under R14 the same day;
@@ -642,7 +642,9 @@ and `--format json`'s `summary.twins` gives the total (0 without the option).
   nothing in either version, at any severity, usage included
   (`tests/validity.rs`).
 - **The shelf** (2026-12-14, 730 books, epubveri 0.58.0, built from this
-  section):
+  section; the 0.9.0 run repeated it with no option and with `--hyphens auto`
+  plus two `--css` values, and found `--wrapper-style-fixes off` byte for byte
+  0.8.0's output in all 730):
   - findings added with the option: 0, at every severity;
   - spans: the same as without the option in every book;
   - every CSS rule of every book run on the original and on the output: no
@@ -895,6 +897,13 @@ refuses `::after` now): findings added 0 at every severity, exit 0 in 684 books
 and 1 in 2 (a manifest item missing from the container, in the input), spans
 identical to kepubify 5.0.0's in 667. With the options, `--hyphens` was not
 applied, with its warning, in the 591 EPUB 2 books.
+
+The 0.9.0 run (2026-12-14: the wrapper style fixes on by default), the shelf
+now 730 books, graded by epubveri 0.58.0: with no option, and with the 0.8.0
+run's options, findings added 0 at every severity, exit 0 in 728 books and 1
+in 2 (as before), spans identical to kepubify 5.0.0's in 708. With
+`--wrapper-style-fixes off`, the converted book, stderr and exit code are byte
+for byte 0.8.0's in all 730 (`wholecmp.py`).
 
 EPUBCheck 5.4.0 counts more errors after the conversion in 9 EPUB 2 books of
 the shelf (2026-11-14), all of them invalid already: a `u` or `font` element,
