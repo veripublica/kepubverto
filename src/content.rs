@@ -31,6 +31,11 @@ pub const HYPHENS_AUTO: &str = "* { -webkit-hyphens: auto; hyphens: auto; } h1, 
 /// The rule `--hyphens none` appends. `!important`, so it overrides the
 /// book's own hyphenation.
 pub const HYPHENS_NONE: &str = "* { -webkit-hyphens: none !important; hyphens: none !important; }";
+/// The rule `--wrapper-style-fixes` appends (docs/SPANS.md, "The book's
+/// CSS through the wrapper"): it stops a book's `div` rules from restyling the text through
+/// the wrapper. Inherited properties only; `direction` is left out, since
+/// EPUB 3 flags it (CSS-001).
+pub const WRAPPER_INHERIT: &str = "div#book-columns, div#book-inner { color: inherit; font-family: inherit; font-size: inherit; font-style: inherit; font-variant: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; text-indent: inherit; text-transform: inherit; white-space: inherit; word-spacing: inherit }";
 const DIVS_OPEN: &str = r#"<div id="book-columns"><div id="book-inner">"#;
 const DIVS_CLOSE: &str = "</div></div>";
 
@@ -203,11 +208,28 @@ pub fn convert(
     hyphens: Option<Hyphens>,
     css: Option<&str>,
 ) -> (Outcome, Option<Vec<u8>>) {
-    match convert_text(bytes, epub3, hyphens, css) {
-        Ok(Some((out, spans))) => (Outcome::Converted { spans }, Some(out.into_bytes())),
-        Ok(None) => (Outcome::NothingToDo, None),
-        Err(Stop::Already) => (Outcome::AlreadyConverted, None),
-        Err(Stop::Leave(reason)) => (Outcome::LeftAlone(reason), None),
+    let (outcome, out, _) = convert_fixing(bytes, epub3, hyphens, css, false);
+    (outcome, out)
+}
+
+/// [`convert`], and with `wrapper_fixes` also the additions of
+/// docs/SPANS.md, "The book's CSS through the wrapper": twins in the
+/// document's `<style>` elements and the inherit rule. The third value is the
+/// number of twins added.
+pub fn convert_fixing(
+    bytes: &[u8],
+    epub3: bool,
+    hyphens: Option<Hyphens>,
+    css: Option<&str>,
+    wrapper_fixes: bool,
+) -> (Outcome, Option<Vec<u8>>, usize) {
+    match convert_text(bytes, epub3, hyphens, css, wrapper_fixes) {
+        Ok(Some((out, spans, twins))) => {
+            (Outcome::Converted { spans }, Some(out.into_bytes()), twins)
+        }
+        Ok(None) => (Outcome::NothingToDo, None, 0),
+        Err(Stop::Already) => (Outcome::AlreadyConverted, None, 0),
+        Err(Stop::Leave(reason)) => (Outcome::LeftAlone(reason), None, 0),
     }
 }
 
@@ -227,7 +249,8 @@ fn convert_text(
     epub3: bool,
     hyphens: Option<Hyphens>,
     css: Option<&str>,
-) -> Result<Option<(String, usize)>, Stop> {
+    wrapper_fixes: bool,
+) -> Result<Option<(String, usize, usize)>, Stop> {
     // A document that cannot be read as UTF-8 XML, and whose first bytes say
     // it is in another encoding, is left alone for its encoding: the sniff is
     // epubcheck's, so the reason says what epubcheck would.
@@ -297,6 +320,7 @@ fn convert_text(
                 .push(Edit::new(content.end, Order::Last, DIVS_CLOSE));
         }
     }
+    let mut twins = 0;
     if let Some(head) = head
         && let Some(content) = content_range(&text, head.range())
     {
@@ -310,6 +334,34 @@ fn convert_text(
         } else {
             r#"<style type="text/css">"#
         };
+        if wrapper_fixes {
+            if !head
+                .descendants()
+                .any(|n| is_style_holding(n, crate::wrapper::INHERIT_RULE))
+            {
+                let style = format!("{open}{}</style>", crate::wrapper::INHERIT_RULE);
+                w.edits.push(Edit::new(content.end, Order::Last, style));
+            }
+            // Twins in the document's own `<style>` elements. Only where the
+            // element's bytes are its text (no reference, no CDATA section),
+            // so an offset in the CSS is an offset in the document.
+            for style in head.descendants().filter(|n| is_xhtml(*n, "style")) {
+                let mut kids = style.children();
+                let (Some(t), None) = (kids.next(), kids.next()) else {
+                    continue;
+                };
+                let (Some(css), r) = (t.text(), t.range()) else {
+                    continue;
+                };
+                if !t.is_text() || &text[r.clone()] != css {
+                    continue;
+                }
+                for (at, twin) in crate::wrapper::twin_inserts(css, epub3) {
+                    w.edits.push(Edit::new(r.start + at, Order::Walk, twin));
+                    twins += 1;
+                }
+            }
+        }
         if let Some(h) = hyphens
             && !head.descendants().any(is_hyphens_rule)
         {
@@ -348,7 +400,7 @@ fn convert_text(
         from = e.at;
     }
     out.push_str(&original[from..]);
-    Ok(Some((out, spans)))
+    Ok(Some((out, spans, twins)))
 }
 
 /// Where at one offset an insertion goes: the divs' opening tags before

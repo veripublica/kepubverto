@@ -1,9 +1,11 @@
 //! Converts an EPUB to a KEPUB for Kobo e-readers.
 //!
 //! The conversion wraps text and images in `koboSpan` elements, wraps each
-//! body in two divs and adds one style rule (docs/SPANS.md). On request it
+//! body in two divs, adds one style rule and, unless turned off, keeps the
+//! book's own CSS working through the divs (docs/SPANS.md). On request it
 //! also sets hyphenation on or off ([`Options::hyphens`]) and adds the
-//! caller's CSS ([`Options::css`]). Span ids match
+//! caller's CSS ([`Options::css`]); [`Options::wrapper_style_fixes`] turns
+//! the CSS fixes off. Span ids match
 //! kepubify's, so reading positions and highlights survive a switch. Unlike a
 //! converter that re-serializes, kepubverto inserts its markup at byte
 //! offsets: every other byte of a document stays as it was, and entries the
@@ -26,6 +28,7 @@ pub mod content;
 mod css;
 mod names;
 mod segment;
+mod wrapper;
 mod zipwrite;
 
 pub use content::{Hyphens, Outcome, Reason, codes};
@@ -80,6 +83,10 @@ pub struct Conversion {
     /// EPUB 2: EPUB 2 style sheets are CSS2, which has no `hyphens` property
     /// (docs/SPANS.md, "Hyphenation"). The book is converted without it.
     pub hyphens_skipped: bool,
+    /// With [`Options::wrapper_style_fixes`] (the default): each style sheet or content
+    /// document that got selector twins, and how many, in the order they were
+    /// written (docs/SPANS.md, "The book's CSS through the wrapper").
+    pub twins: Vec<(String, usize)>,
 }
 
 /// One content document and its outcome.
@@ -120,8 +127,8 @@ impl Conversion {
 }
 
 /// What a conversion adds beyond the spans, the divs and the style rule. The
-/// default adds nothing more.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// default adds the wrapper style fixes and nothing more.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Options {
     /// Append a rule that sets hyphenation on or off in every converted
     /// document (the CLI's `--hyphens`). `None` leaves it to the book. Not
@@ -133,6 +140,23 @@ pub struct Options {
     /// `@font-face` or would add an epubveri finding is refused with
     /// [`Error::Css`] before any document is converted.
     pub css: Vec<String>,
+    /// Keep the book's own CSS working through the wrapper divs (the CLI's
+    /// `--wrapper-style-fixes`; docs/SPANS.md, "The book's CSS through the
+    /// wrapper"): a twin after each selector that names a child of `body`,
+    /// in the style sheet that holds it, and a rule that stops the book's
+    /// `div` rules from restyling the text through the divs. On by default;
+    /// `false` leaves the book's CSS as it is, as kepubify does.
+    pub wrapper_style_fixes: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options {
+            hyphens: None,
+            css: Vec::new(),
+            wrapper_style_fixes: true,
+        }
+    }
 }
 
 /// Convert an EPUB with the default [`Options`]. A content document that
@@ -150,6 +174,7 @@ pub fn convert(epub: &[u8]) -> Result<Conversion, Error> {
 /// let options = kepubverto::Options {
 ///     hyphens: Some(kepubverto::Hyphens::Auto),
 ///     css: vec!["p { text-indent: 1.5em }".to_string()],
+///     wrapper_style_fixes: true,
 /// };
 /// let conversion = kepubverto::convert_with(&book, &options)?;
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -176,6 +201,26 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
         .into_iter()
         .filter(|n| container::is_leftover(n) && !package.listed.contains(n))
         .collect();
+    let mut twins: Vec<(String, usize)> = Vec::new();
+    if options.wrapper_style_fixes {
+        for path in &package.stylesheets {
+            let Ok(Some(bytes)) = c.read(path) else {
+                continue;
+            };
+            // UTF-8 only, as for content documents; a sheet in another
+            // encoding is left as it is.
+            let Ok(css) = std::str::from_utf8(&bytes) else {
+                continue;
+            };
+            if css::declares_other_charset(css) {
+                continue;
+            }
+            if let Some((out, n)) = wrapper::add_twins(css, package.epub3) {
+                changed.insert(path.clone(), out.into_bytes());
+                twins.push((path.clone(), n));
+            }
+        }
+    }
     let mut documents = Vec::with_capacity(package.documents.len());
     for (path, media_type) in package.documents {
         let outcome = if !c.has(&path) {
@@ -187,8 +232,16 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
             };
             match read {
                 Ok(Some(bytes)) => {
-                    let (outcome, out) =
-                        content::convert(&bytes, package.epub3, hyphens, css.as_deref());
+                    let (outcome, out, n) = content::convert_fixing(
+                        &bytes,
+                        package.epub3,
+                        hyphens,
+                        css.as_deref(),
+                        options.wrapper_style_fixes,
+                    );
+                    if n > 0 {
+                        twins.push((path.clone(), n));
+                    }
                     if let Some(out) = out {
                         changed.insert(path.clone(), out);
                     }
@@ -212,5 +265,6 @@ pub fn convert_with(epub: &[u8], options: &Options) -> Result<Conversion, Error>
         epub3: package.epub3,
         removed,
         hyphens_skipped,
+        twins,
     })
 }

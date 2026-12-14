@@ -26,6 +26,8 @@ const r = convert(new Uint8Array(await file.arrayBuffer()));
 // r.removed:   leftover files taken out of the book (__MACOSX/…, .DS_Store)
 // r.hyphens_skipped: hyphens was given, and the book is EPUB 2, which
 //            gets none (CSS2 has no hyphens property)
+// r.twins:     selectors given a twin so the book's CSS keeps working
+//            inside the wrapper divs (0 when that is turned off)
 // r.documents: [{ path, outcome, spans, reason?, code?, severity? }]
 //   outcome: "converted" | "already_converted" | "nothing_to_do" | "left_alone"
 //   reason:  why a document was left as it was, for a person to read
@@ -37,6 +39,10 @@ convert(bytes, "auto");
 
 // The CLI's --css, one string per value: CSS added after kepubverto's own.
 convert(bytes, undefined, ["p { text-indent: 1.5em }"]);
+
+// The CLI's --wrapper-style-fixes off: the book's CSS as kepubify leaves it.
+// Leave it out (or pass true) to keep the book's CSS working in the wrapper.
+convert(bytes, undefined, undefined, false);
 ```
 
 `convert` throws when the file cannot be read as an EPUB at all, on a

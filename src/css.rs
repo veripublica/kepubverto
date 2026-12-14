@@ -146,6 +146,23 @@ fn check(css: &str, epub3: bool) -> Result<(), CssReason> {
     findings(css, epub3)
 }
 
+/// The style sheet starts with an `@charset` naming an encoding other than
+/// UTF-8 (or its alias `utf8`): its bytes are not read as UTF-8 text.
+pub(crate) fn declares_other_charset(css: &str) -> bool {
+    let css = css.strip_prefix('\u{feff}').unwrap_or(css);
+    let Some(rest) = css.strip_prefix("@charset \"") else {
+        return false;
+    };
+    let label = rest.split('"').next().unwrap_or_default();
+    !(label.eq_ignore_ascii_case("utf-8") || label.eq_ignore_ascii_case("utf8"))
+}
+
+/// CSS kepubverto writes itself draws no epubveri finding under the book's
+/// version, advisory checks included (`--wrapper-style-fixes`).
+pub(crate) fn clean(css: &str, epub3: bool) -> bool {
+    findings(css, epub3).is_ok()
+}
+
 fn findings(css: &str, epub3: bool) -> Result<(), CssReason> {
     let options = epubveri::Options {
         advisory: true,

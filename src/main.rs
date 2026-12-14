@@ -42,6 +42,13 @@ OPTIONS:
                             Refused (exit 2, nothing written) if it refers to a
                             file, has @font-face, or would add a finding
                             epubveri reports.
+        --wrapper-style-fixes <on|off>
+                            on (the default): add CSS so the book's own rules
+                            keep their effect inside Kobo's div#book-columns >
+                            div#book-inner wrapper: a twin of each rule naming
+                            a child of body, and a rule that keeps the book's
+                            div rules from restyling the text. off: leave the
+                            book's CSS as it is, as kepubify does.
         --format <FORMAT>   Report format: human (the default), or json: the
                             shared machine envelope (one JSON object on stdout,
                             see the veripublica FORMATS spec).
@@ -52,6 +59,7 @@ EXAMPLES:
     kepubverto -i book.epub                 # writes book.kepub.epub
     kepubverto -i book.epub --hyphens auto  # also hyphenate
     kepubverto -i book.epub --css 'p { text-indent: 1.5em }'
+    kepubverto -i book.epub --wrapper-style-fixes off  # the CSS as kepubify leaves it
     kepubverto -i book.epub -o out.kepub.epub -f
 
 The original is never modified in place, and an existing output file is never
@@ -94,6 +102,7 @@ struct Run {
     force: bool,
     hyphens: Option<Hyphens>,
     css: Vec<String>,
+    wrapper_style_fixes: bool,
     json: bool,
 }
 
@@ -112,6 +121,7 @@ fn parse(args: &[String]) -> Cli {
     let mut hyphens: Option<String> = None;
     let mut css: Vec<String> = Vec::new();
     let mut force = false;
+    let mut wrapper_style_fixes: Option<String> = None;
     let mut help = false;
     let mut version = false;
     let mut error: Option<String> = None;
@@ -146,7 +156,7 @@ fn parse(args: &[String]) -> Cli {
                 "help" => help = true,
                 "version" => version = true,
                 "force" => force = true,
-                "input" | "output" | "format" | "hyphens" | "css" => {
+                "input" | "output" | "format" | "hyphens" | "css" | "wrapper-style-fixes" => {
                     let value = match attached {
                         Some(v) => v,
                         None => {
@@ -166,6 +176,9 @@ fn parse(args: &[String]) -> Cli {
                         "format" => set_single!(format, "--format", value),
                         "hyphens" => set_single!(hyphens, "--hyphens", value),
                         "css" => css.push(value),
+                        "wrapper-style-fixes" => {
+                            set_single!(wrapper_style_fixes, "--wrapper-style-fixes", value)
+                        }
                         _ => unreachable!(),
                     }
                 }
@@ -236,6 +249,15 @@ fn parse(args: &[String]) -> Cli {
         }
     };
 
+    let wrapper_style_fixes = match wrapper_style_fixes.as_deref() {
+        None | Some("on") => true,
+        Some("off") => false,
+        Some(v) => {
+            fail!("invalid value '{v}' for --wrapper-style-fixes; supported values: on, off");
+            true
+        }
+    };
+
     // Precedence: help short-circuits even a malformed line; a usage error
     // outranks a version request; version outranks a run; a run needs an input.
     if help {
@@ -257,6 +279,7 @@ fn parse(args: &[String]) -> Cli {
             force,
             hyphens,
             css,
+            wrapper_style_fixes,
             json,
         }),
         n => Cli::Usage(format!(
@@ -336,6 +359,7 @@ fn execute(run: &Run) -> Result<ExitCode, Stop> {
     let options = Options {
         hyphens: run.hyphens,
         css: run.css.clone(),
+        wrapper_style_fixes: run.wrapper_style_fixes,
     };
     let conversion = kepubverto::convert_with(&bytes, &options).map_err(|e| match e {
         // The argument is at fault, not the book: no envelope, as for any
@@ -387,6 +411,13 @@ fn print_report(c: &Conversion, input: &str, out: &Path) {
             if c.removed.len() == 1 { "" } else { "s" }
         ));
     }
+    let twins: usize = c.twins.iter().map(|(_, n)| n).sum();
+    if twins > 0 {
+        line.push_str(&format!(
+            ", {twins} selector twin{} added",
+            if twins == 1 { "" } else { "s" }
+        ));
+    }
     println!("{line}");
     println!("wrote {}", out.display());
 }
@@ -408,6 +439,8 @@ struct Summary {
     spans: usize,
     /// Leftover files removed from the container (`__MACOSX/…`, `.DS_Store`).
     removed: usize,
+    /// Selector twins added by `--wrapper-style-fixes`, in all files.
+    twins: usize,
 }
 
 /// No tool-owned item `data` yet.
@@ -426,6 +459,7 @@ fn input_converted(c: &Conversion, input: &str, out: &Path) -> Input<Summary, Da
         left_alone: count(|o| matches!(o, Outcome::LeftAlone(_))),
         spans: c.spans(),
         removed: c.removed.len(),
+        twins: c.twins.iter().map(|(_, n)| n).sum(),
     };
     let items = c
         .documents
@@ -594,6 +628,23 @@ mod tests {
     #[test]
     fn repeated_boolean_is_not_an_error() {
         assert!(run_of(&["-i", "a.epub", "-f", "--force", "-f"]).force);
+    }
+
+    #[test]
+    fn wrapper_style_fixes_is_on_unless_turned_off() {
+        assert!(run_of(&["-i", "a.epub"]).wrapper_style_fixes);
+        assert!(run_of(&["-i", "a.epub", "--wrapper-style-fixes", "on"]).wrapper_style_fixes);
+        assert!(!run_of(&["-i", "a.epub", "--wrapper-style-fixes=off"]).wrapper_style_fixes);
+        assert_eq!(
+            parse_str(&["-i", "a.epub", "--wrapper-style-fixes", "yes"]),
+            Cli::Usage(
+                "invalid value 'yes' for --wrapper-style-fixes; supported values: on, off".into()
+            )
+        );
+        assert_eq!(
+            parse_str(&["-i", "a.epub", "--wrapper-style-fixes"]),
+            Cli::Usage("option '--wrapper-style-fixes' needs a value".into())
+        );
     }
 
     #[test]

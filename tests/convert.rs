@@ -2,7 +2,22 @@
 
 use std::io::{Cursor, Read, Write};
 
-use kepubverto::{Hyphens, Options, Outcome, Reason, convert, convert_with};
+use kepubverto::{Conversion, Error, Hyphens, Options, Outcome, Reason, convert_with};
+
+/// The base rules without the wrapper style fixes, which are on by default
+/// and have tests of their own below: what most tests here check is the
+/// markup kepubify also writes.
+fn convert(epub: &[u8]) -> Result<Conversion, Error> {
+    convert_with(epub, &plain())
+}
+
+/// The options with the wrapper style fixes off.
+fn plain() -> Options {
+    Options {
+        wrapper_style_fixes: false,
+        ..Default::default()
+    }
+}
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
@@ -21,6 +36,11 @@ fn book(epub3: bool, docs: &[&str]) -> Vec<u8> {
 
 /// [`book`], with documents given as bytes (for encodings other than UTF-8).
 fn book_bytes(epub3: bool, docs: &[&[u8]]) -> Vec<u8> {
+    book_with_css(epub3, docs, "p { margin: 0 }")
+}
+
+/// [`book_bytes`], with this text in the stylesheet.
+fn book_with_css(epub3: bool, docs: &[&[u8]], css: &str) -> Vec<u8> {
     let items: String = (0..docs.len())
         .map(|i| {
             format!(
@@ -45,7 +65,7 @@ fn book_bytes(epub3: bool, docs: &[&[u8]]) -> Vec<u8> {
     z.start_file("OEBPS/content.opf", deflated).unwrap();
     z.write_all(opf.as_bytes()).unwrap();
     z.start_file("OEBPS/style.css", deflated).unwrap();
-    z.write_all(b"p { margin: 0 }").unwrap();
+    z.write_all(css.as_bytes()).unwrap();
     for (i, d) in docs.iter().enumerate() {
         z.start_file(format!("OEBPS/Text/c{i}.xhtml"), deflated)
             .unwrap();
@@ -165,7 +185,7 @@ fn the_unmarked_epub2_style_is_not_added_again() {
 fn with_hyphens(h: Hyphens) -> Options {
     Options {
         hyphens: Some(h),
-        ..Default::default()
+        ..plain()
     }
 }
 
@@ -222,7 +242,7 @@ fn the_hyphens_rule_is_not_added_again() {
 fn with_css(css: &[&str]) -> Options {
     Options {
         css: css.iter().map(|c| c.to_string()).collect(),
-        ..Default::default()
+        ..plain()
     }
 }
 
@@ -232,6 +252,7 @@ fn css_comes_last_in_one_style_element() {
     let options = Options {
         hyphens: Some(Hyphens::Auto),
         css: vec!["p { text-indent: 1.5em }".into(), "h1 { margin: 0 }".into()],
+        ..plain()
     };
     let epub3 = book(true, &[&page(EPUB3_HEAD, "<p>x</p>")]);
     let out = entry(
@@ -1185,4 +1206,128 @@ fn leftover_files_from_a_mac_are_removed_unless_listed() {
     assert!(!after.iter().any(|f| f.contains("RSC-001")), "{after:?}");
     // A second run has nothing left to remove.
     assert!(convert(&c.epub).unwrap().removed.is_empty());
+}
+
+fn with_wrapper_fixes() -> Options {
+    Options::default()
+}
+
+#[test]
+fn the_wrapper_fixes_are_on_by_default() {
+    assert!(Options::default().wrapper_style_fixes);
+    let doc = page(EPUB3_HEAD, "<p>x</p>");
+    let c = kepubverto::convert(&book_with_css(true, &[doc.as_bytes()], WRAPPER_CSS)).unwrap();
+    assert_eq!(entry(&c.epub, "OEBPS/style.css"), WRAPPER_CSS_FIXED);
+    let inherit = kepubverto::content::WRAPPER_INHERIT;
+    let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
+    assert!(
+        out.contains(&format!("{STYLE}<style>{inherit}</style></head>")),
+        "{out}"
+    );
+}
+
+const WRAPPER_CSS: &str = "body.x > p:first-child { text-align: center }\n/* kept */ div { font-weight: bold }\n@media print { body>p{margin:0} }";
+const WRAPPER_CSS_FIXED: &str = "body.x > p:first-child, body.x > div > div > p:first-child { text-align: center }\n/* kept */ div { font-weight: bold }\n@media print { body>p, body > div > div>p{margin:0} }";
+
+#[test]
+fn wrapper_fixes_twin_the_body_child_selectors_and_add_the_inherit_rule() {
+    let inherit = kepubverto::content::WRAPPER_INHERIT;
+    let auto = kepubverto::content::HYPHENS_AUTO;
+    let head = EPUB3_HEAD.replace("</head>", "<style>body > h1 { margin: 0 }</style></head>");
+    let doc = page(&head, "<h1>T</h1><p>x</p>");
+    let epub = book_with_css(true, &[doc.as_bytes()], WRAPPER_CSS);
+    let options = Options {
+        hyphens: Some(Hyphens::Auto),
+        ..Default::default()
+    };
+    let c = convert_with(&epub, &options).unwrap();
+    assert_eq!(entry(&c.epub, "OEBPS/style.css"), WRAPPER_CSS_FIXED);
+    let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
+    assert!(
+        out.contains("<style>body > h1, body > div > div > h1 { margin: 0 }</style>"),
+        "{out}"
+    );
+    // After the style rule, before the hyphenation rule.
+    assert!(
+        out.contains(&format!(
+            "{STYLE}<style>{inherit}</style><style>{auto}</style></head>"
+        )),
+        "{out}"
+    );
+    assert_eq!(
+        c.twins,
+        vec![
+            ("OEBPS/style.css".to_string(), 2),
+            ("OEBPS/Text/c0.xhtml".to_string(), 1)
+        ]
+    );
+
+    // EPUB 2: the element takes EPUB 2's form.
+    let doc2 = page(EPUB2_HEAD, "<p>x</p>");
+    let c = convert_with(
+        &book_with_css(false, &[doc2.as_bytes()], WRAPPER_CSS),
+        &with_wrapper_fixes(),
+    )
+    .unwrap();
+    let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
+    assert!(
+        out.contains(&format!(
+            "{STYLE_EPUB2}<style type=\"text/css\">{inherit}</style></head>"
+        )),
+        "{out}"
+    );
+    assert_eq!(entry(&c.epub, "OEBPS/style.css"), WRAPPER_CSS_FIXED);
+}
+
+#[test]
+fn without_wrapper_fixes_the_books_css_is_left_as_it_is() {
+    let head = EPUB3_HEAD.replace("</head>", "<style>body > h1 { margin: 0 }</style></head>");
+    let doc = page(&head, "<h1>T</h1>");
+    let c = convert(&book_with_css(true, &[doc.as_bytes()], WRAPPER_CSS)).unwrap();
+    let (_, raw) = raw_entry(&c.epub, "OEBPS/style.css");
+    let (_, before) = raw_entry(
+        &book_with_css(true, &[doc.as_bytes()], WRAPPER_CSS),
+        "OEBPS/style.css",
+    );
+    assert_eq!(raw, before);
+    let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
+    assert!(
+        out.contains("<style>body > h1 { margin: 0 }</style>"),
+        "{out}"
+    );
+    assert!(!out.contains("inherit"), "{out}");
+    assert!(c.twins.is_empty());
+}
+
+#[test]
+fn wrapper_fixes_are_not_added_again() {
+    let doc = page(EPUB3_HEAD, "<hr/>");
+    let once = convert_with(
+        &book_with_css(true, &[doc.as_bytes()], WRAPPER_CSS),
+        &with_wrapper_fixes(),
+    )
+    .unwrap();
+    let twice = convert_with(&once.epub, &with_wrapper_fixes()).unwrap();
+    assert_eq!(twice.documents[0].outcome, Outcome::NothingToDo);
+    assert!(twice.twins.is_empty());
+    assert_eq!(entry(&twice.epub, "OEBPS/style.css"), WRAPPER_CSS_FIXED);
+}
+
+#[test]
+fn a_style_element_that_is_not_its_text_gets_no_twin() {
+    // A CDATA section or a reference: the bytes are not the CSS text.
+    for style in [
+        "<style><![CDATA[body > p { margin: 0 }]]></style>",
+        "<style>body &gt; p { margin: 0 }</style>",
+    ] {
+        let head = EPUB3_HEAD.replace("</head>", &format!("{style}</head>"));
+        let c = convert_with(
+            &book(true, &[&page(&head, "<p>x</p>")]),
+            &with_wrapper_fixes(),
+        )
+        .unwrap();
+        let out = entry(&c.epub, "OEBPS/Text/c0.xhtml");
+        assert!(out.contains(style), "{out}");
+        assert!(c.twins.is_empty(), "{style}");
+    }
 }

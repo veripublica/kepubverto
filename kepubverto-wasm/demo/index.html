@@ -66,6 +66,15 @@
       </div>
 
       <div class="field">
+        <label for="wrapper">The book's styles</label>
+        <select id="wrapper">
+          <option value="on">kept working inside Kobo's wrapper</option>
+          <option value="off">as kepubify leaves them</option>
+        </select>
+        <p>A KEPUB wraps each page's text in two <code>div</code>s, which can stop some of the book's own CSS rules from working: a centred title page loses its centring, or a whole book turns bold. kepubverto adds CSS so the rules keep working. Choose "as kepubify leaves them" for the CSS without it.</p>
+      </div>
+
+      <div class="field">
         <label for="css">Extra CSS</label>
         <textarea id="css" class="mono" spellcheck="false" placeholder="p { text-indent: 1.5em; margin: 0 }"></textarea>
         <p>Added to every converted document, after kepubverto's own rules. Refused if it refers to a file, has <code>@font-face</code>, or would add a finding epubveri reports.</p>
@@ -191,12 +200,14 @@
         let r;
         try {
           // "" = leave hyphenation to the book (the CLI without --hyphens);
-          // an empty box = no extra CSS (the CLI without --css).
+          // an empty box = no extra CSS (the CLI without --css);
+          // "off" = the CLI's --wrapper-style-fixes off.
           const css = $("css").value.trim();
           r = convert(
             new Uint8Array(await file.arrayBuffer()),
             $("hyphens").value || undefined,
             css ? [css] : undefined,
+            $("wrapper").value !== "off",
           );
         } catch (e) {
           statusEl.textContent = "Could not convert " + file.name + ": " + (e.message || e);
@@ -214,6 +225,7 @@
         let counts = count("converted") + " of " + docs.length + " content documents converted, " +
           spans.toLocaleString("en") + " spans added";
         if (count("already_converted")) counts += ", " + count("already_converted") + " already converted";
+        if (r.twins) counts += ", " + r.twins + (r.twins === 1 ? " selector" : " selectors") + " kept working inside the wrapper";
         $("counts").textContent = counts + ".";
 
         const rows = $("leftrows");
@@ -250,6 +262,9 @@
       });
 
       $("hyphens").addEventListener("change", () => {
+        if (last) run(last);
+      });
+      $("wrapper").addEventListener("change", () => {
         if (last) run(last);
       });
       // "change" fires when the box loses focus, not on every key.

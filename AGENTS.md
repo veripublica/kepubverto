@@ -15,14 +15,20 @@ and library (crate `kepubverto`) and a WebAssembly package
 page at <https://veripublica.github.io/kepubverto/> runs the WebAssembly build;
 the book never leaves the browser.
 
-In each content document the conversion makes three insertions:
+In each content document the conversion makes four insertions:
 
 1. `<span class="koboSpan" id="kobo.P.S">` around text runs and images.
 2. `<div id="book-columns"><div id="book-inner">…</div></div>` around the
    contents of `<body>`.
 3. One `<style>` element at the end of `<head>`.
+4. The wrapper style fixes, which keep the book's own CSS working through the
+   divs: a twin after each selector that names a child of `body`, in the
+   style sheet or `<style>` that holds it, and one more `<style>` that keeps
+   the book's `div` rules off the text (`docs/SPANS.md`, "The book's CSS
+   through the wrapper"). `--wrapper-style-fixes off` leaves them out, which
+   is the CSS kepubify writes.
 
-On request it adds a second `<style>` (`--hyphens`, EPUB 3 only) and a further one (`--css`).
+On request it adds one more `<style>` (`--hyphens`, EPUB 3 only) and a further one (`--css`).
 Where the NCX or the navigation document spells a file differently from the
 manifest (`%27` against `'`), both are written in one valid spelling, because
 Kobo's renderer otherwise counts the book twice (kepubify#107; `docs/SPANS.md`,
@@ -113,6 +119,7 @@ one `-i`, no positional paths, and no prompts off a TTY.
 | `-f, --force` | Allow replacing an existing output. Never lifts the output-equals-input refusal. |
 | `--hyphens <auto\|none>` | Turn hyphenation on or off in every converted document. `auto` leaves headings, table cells and the book's per-element choices alone; `none` overrides the book. Without it, the book decides. Not applied to an EPUB 2 book (CSS2 has no `hyphens`): a warning, `KEPUB-007` in JSON. |
 | `--css <CSS>` | Add CSS to every converted document, after kepubverto's rules. Repeatable; all values go in one `<style>`. |
+| `--wrapper-style-fixes <on\|off>` | `on` (the default): add CSS so the book's own rules keep their effect inside the `div#book-columns > div#book-inner` wrapper. `off`: leave the book's CSS as it is, as kepubify does. |
 | `--format <human\|json>` | Report format. Default `human`. |
 | `-V, --version` | Print the version, with the git hash when built from a checkout. |
 | `-h, --help` | Print help. |
@@ -159,10 +166,11 @@ documents by outcome:
 ```json
 "summary": { "documents": 12, "converted": 11, "already_converted": 0,
              "nothing_to_do": 0, "left_alone": 1, "spans": 4210,
-             "removed": 2 }
+             "removed": 2, "twins": 0 }
 ```
 
-`removed` counts the leftover files taken out of the container.
+`removed` counts the leftover files taken out of the container, `twins` the
+selector twins the wrapper style fixes added (0 with `--wrapper-style-fixes off`).
 
 Each document left as it was is one `finding`, with its path as `location` and
 the reason as `message`. The `code` is epubcheck's where epubcheck grades the
@@ -208,6 +216,7 @@ without `-f`) and a usage error print no envelope, only a line on stderr.
 | `--hyphenate` | `--hyphens auto` |
 | `--no-hyphenate` | `--hyphens none` |
 | `-c, --css` | `--css` (no short flag), with the refusals above |
+| (the wrapper divs, the book's CSS left as it is) | the wrapper divs, and CSS that keeps the book's rules working through them; `--wrapper-style-fixes off` for kepubify's CSS |
 | `--smarten-punctuation`, `--fullscreen-reading-fixes`, `-r, --replace`, `--charset` | not yet |
 | `-v, --verbose` | not yet |
 | `--version` | `-V, --version` |
@@ -231,12 +240,14 @@ std::fs::write("book.kepub.epub", &conversion.epub)?;
 
 - `convert(&[u8])` and `convert_with(&[u8], &Options)` return
   `Result<Conversion, Error>`.
-- `Options { hyphens: Option<Hyphens>, css: Vec<String> }` mirrors `--hyphens`
-  and `--css`.
+- `Options { hyphens: Option<Hyphens>, css: Vec<String>, wrapper_style_fixes:
+  bool }` mirrors `--hyphens`, `--css` and `--wrapper-style-fixes`.
+  `Options::default()` has `wrapper_style_fixes: true`.
 - `Conversion` holds `epub`, `documents` (one `Document { path, media_type,
   outcome }` per content document, in manifest order), `epub3`, `removed`
   (the leftover entries taken out, in container order) and `hyphens_skipped`
-  (`hyphens` asked for on an EPUB 2 book, which gets none), plus
+  (`hyphens` asked for on an EPUB 2 book, which gets none), `twins` (with
+  `wrapper_style_fixes`: each file that got selector twins, and how many), plus
   `left_alone()`, `complete()` and `spans()`.
 - `Error` is `NotAnEpub`, `TooLarge`, `Unreadable`, `Write` or `Css`. A document
   that cannot be converted is not an error: it is an `Outcome` with a `Reason`.
@@ -252,9 +263,10 @@ import init, { convert, version } from "@veripublica/kepubverto-wasm";
 
 await init();
 const r = convert(new Uint8Array(await file.arrayBuffer()));
-// r.epub, r.complete, r.documents, r.removed, r.hyphens_skipped
+// r.epub, r.complete, r.documents, r.removed, r.hyphens_skipped, r.twins
 convert(bytes, "auto");                                  // --hyphens auto
 convert(bytes, undefined, ["p { text-indent: 1.5em }"]); // --css
+convert(bytes, undefined, undefined, false);             // --wrapper-style-fixes off
 ```
 
 The result is byte for byte what the CLI writes. `convert` throws on an
@@ -352,6 +364,7 @@ book converted twice got its style rule twice. 5.0.0 does neither.
 | `src/content.rs` | One content document: spans, divs, style, outcomes and codes |
 | `src/segment.rs` | Sentence segmentation |
 | `src/css.rs` | Checking and writing `--css` |
+| `src/wrapper.rs` | `--wrapper-style-fixes`: selector twins |
 | `src/names.rs` | One spelling for a file in the manifest, the NCX and the nav |
 | `tests/convert.rs` | Conversion rules |
 | `tests/validity.rs` | Fixtures graded by epubveri before and after |

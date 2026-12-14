@@ -8,6 +8,35 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- **The book's own CSS keeps working inside the wrapper divs, by default.**
+  The `div#book-columns > div#book-inner` wrapper every KEPUB gets changes the
+  document tree, so two kinds of the book's CSS rules stopped doing what the
+  book meant: a rule naming a child of `body` (`body.titleleaf > p`) matched
+  nothing, and a plain `div` rule reached the text through the wrapper
+  (`div { font-weight: bold }` turned a whole book bold). Now each such
+  selector gets a twin through the wrapper (`body.titleleaf > div > div > p`),
+  written right after it in the same selector list, in the style sheet file or
+  `<style>` that holds it, and one more `<style>` makes the wrapper inherit
+  the text properties from `body`. Both are CSS2, valid in EPUB 2 and EPUB 3;
+  a twin is added only where its own text draws no epubveri finding. On the
+  730-book test shelf: findings added 0, spans unchanged, no rule matching an
+  element it did not match before. kepubify and calibre add the same wrapper
+  and leave the CSS as it is.
+
+### Added
+
+- **`--wrapper-style-fixes <on|off>`** (`Options::wrapper_style_fixes`,
+  `true` by default; the WebAssembly `convert`'s fourth argument). `off`
+  leaves the book's CSS as it is, as kepubify does: the output is 0.8.0's.
+- `Conversion::twins` lists the files that got twins and how many; the summary
+  line, `--format json`'s `summary.twins` and the WebAssembly result's
+  `twins` give the total.
+- The web page has a switch for it, "The book's styles".
+
 ## [0.8.0] - 2026-12-10
 
 ### Changed

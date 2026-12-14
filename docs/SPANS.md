@@ -40,18 +40,24 @@ document.
 
 ## What changes, and what does not
 
-The conversion changes three things in an XHTML content document:
+The conversion changes four things in an XHTML content document:
 
 1. It wraps text runs and images in `<span class="koboSpan" id="kobo.P.S">`.
 2. It wraps the contents of `<body>` in
    `<div id="book-columns"><div id="book-inner">…</div></div>`.
 3. It appends one `<style>` element to `<head>`.
+4. It keeps the book's own CSS working through those divs: a second `<style>`
+   right after the first, and a twin after each of the book's selectors that
+   names a child of `body`
+   ([The book's CSS through the wrapper](#the-books-css-through-the-wrapper---wrapper-style-fixes)).
+   `--wrapper-style-fixes off` leaves this out, as kepubify does.
 
-With `--hyphens`, in EPUB 3, it appends a second `<style>` element after that one
+With `--hyphens`, in EPUB 3, it appends one more `<style>` element after these
 ([Hyphenation](#hyphenation---hyphens)), and with `--css`, one more after
 that ([Extra CSS](#extra-css---css)). Nothing else is optional. Outside the
-content documents, it changes one thing: the spelling of a file name where
-the table of contents and the manifest disagree
+content documents, it changes two things: the twins of item 4 in the book's
+style sheet files, and the spelling of a file name where the table of contents
+and the manifest disagree
 ([File names in the table of contents](#file-names-in-the-table-of-contents)).
 
 Every byte of the original document that is not one of these insertions is
@@ -492,6 +498,166 @@ was no longer well-formed when the CSS held `&` (even in a comment); 5.0.0
 puts the value between `/*<![CDATA[*/` and `/*]]>*/`, which mends that. In
 both, a value holding `</style>` ends the element there and the rest becomes
 markup. kepubverto refuses such a value.
+
+## The book's CSS through the wrapper (`--wrapper-style-fixes`)
+
+**Status: built, not released; due in 0.9.0, on by default** (Baris,
+2026-12-14: first an option off by default, then, after the device test, on
+by default, with `--wrapper-style-fixes off` for kepubify's CSS; epublift and
+the web page show it as a switch). Name claimed under R14 the same day;
+conventions proposed `--wrapper-style-fixes` over the first claim,
+`--preserve-styles`, which read as if styles were removed without it; the
+values `on|off` were proposed to conventions when the default turned on.
+Prompted by a note from epublift. A user's book lost the styles of its title
+page, imprint and chapter headings, and calibre's output of the same book
+kept them.
+
+### The problem
+
+[The wrapper divs](#the-wrapper-divs) change the document tree. The book's
+style sheets were written for the tree without them, so two kinds of rule stop
+doing what the book meant:
+
+1. **A rule naming a child of `body` stops matching.** In `body.titleleaf > p`
+   or `body > h1:first-child`, the `p` and the `h1` are now children of
+   `div#book-inner`, not of `body`.
+2. **A `div` rule starts matching the wrapper.** `div { font-weight: bold }`
+   now also matches `div#book-columns` and `div#book-inner`. Text that was
+   never inside a `div` inherits the bold from them.
+
+kepubify 5.0.0 *(oracle, 2026-12-14)* and calibre's KEPUB code both add the
+same wrapper and leave the book's CSS as it is. Both kinds of rule therefore
+break the same way in their output. calibre's full conversion appears correct
+only because it rewrites every style sheet into its own classes first.
+
+Measured on the shelf (2026-12-14): every selector was run on every content
+document, once without the wrapper and once with it. That is 730 EPUBs (31 of
+them are epublift backup copies), 32,398 documents and 1.48 million
+selectors; 1,177 selectors could not be evaluated.
+
+- **Kind 1:** 3 books.
+  - `body > p { text-align: justify }` on 750 paragraphs of a Project
+    Gutenberg play.
+  - `body > :last-child { margin-bottom: 0 }` in 28 documents of one book,
+    which is on the shelf twice.
+  - The user's book (not on the shelf) had 13 such selectors, including
+    `body.bd-book > h1.bd-heading:first-child` on all 67 chapter headings.
+- **No selector newly matches an element of the book.**
+- **Kind 2:** 161 books have a `div` rule that matches the wrapper. Most of
+  these rules are resets (`margin: 0; padding: 0`) and change nothing. In 4
+  books an inherited property reaches text that no rule of its own sets:
+  - in one book, 5,835 of 5,969 paragraphs become bold;
+  - in another, 239 paragraphs lose their indent and 38 are centred;
+  - in the other two, 46 and 6 paragraphs change.
+
+### What is added
+
+`--wrapper-style-fixes on` is the default. With `off`, nothing in this section
+happens, and the output is byte for byte kepubverto 0.8.0's.
+
+**1. A twin for each selector that names a child of `body`.**
+
+- **Which selectors.** A selector whose compound with the type selector
+  `body` is followed by a child combinator `>`.
+- **The twin.** The same selector with ` > div > div` inserted after that
+  compound:
+
+  ```css
+  body.titleleaf > p,
+  body.titleleaf > div > div > p { … }
+  ```
+
+- **Where it goes.** Right after the original, in the same selector list. The
+  rule keeps its place in the cascade and its `@media` context, in the
+  `<style>` element or style sheet file that holds it.
+  - **Style sheet files:** the manifest's `text/css` items, read as UTF-8. A
+    file that is not UTF-8, or opens with an `@charset` naming another
+    encoding, is left as it is.
+  - **`<style>` elements:** those in `<head>` of each document the run
+    converts, where the element's bytes are its text. One holding a reference
+    (`&gt;`) or a CDATA section is left as it is, since an offset in the CSS
+    would not be an offset in the document.
+- **Rules skipped.** A selector list that does not parse, which every reader
+  drops anyway; a rule nested in another style rule; and a twin whose own
+  text would draw an epubveri finding under the book's version. The check is
+  the one `--css` makes on its values, run on what kepubverto writes, not on
+  the book. In EPUB 2, `body > p::before` gets no twin, because `::` is not
+  CSS2; `body > p:before` does.
+- **The rest is untouched.** Every other byte of the style sheet stays as it
+  was: no re-serialization, as with content documents.
+- **Positional pseudo-classes still work.** The children keep their order
+  inside `div#book-inner`, so `:first-child` and `:last-child` match the same
+  elements as before.
+- **Type selectors, not ids.** `body > div#book-columns > div#book-inner > p`
+  would add two ids of specificity and could beat a class rule that beat the
+  original. `div > div` adds two type selectors. The twin can then win only
+  against a rule with the same ids and classes and at most two more types.
+  `:where()` would add nothing, but CSS2 does not have it, and older Kobo
+  renderers may not either.
+- **Not covered.** A compound with no `body` type selector that matches
+  `body` only through its class or id (`.titleleaf > p`). Whether such a
+  compound matches `body` depends on the document, not on the style sheet.
+  None was seen on the shelf.
+
+**2. One rule that stops the book's `div` rules from restyling the text through
+the wrapper.**
+
+- **The rule:**
+
+  ```css
+  div#book-columns, div#book-inner { color: inherit; font-family: inherit; font-size: inherit; font-style: inherit; font-variant: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; text-indent: inherit; text-transform: inherit; white-space: inherit; word-spacing: inherit }
+  ```
+
+- **Where it goes.** In a `<style>` element of its own, appended after
+  [the style rule](#the-style-rule) and before the hyphenation and extra-CSS
+  elements, so that `--css` can still override it. The element takes the form
+  the EPUB version allows, as for the others.
+- **Why this works.** The rule's id outranks a plain `div` rule. The text
+  therefore inherits from `body`, as it did before the wrapper.
+- **Which properties.** Only inherited properties are listed.
+  - `direction` is left out: EPUB 3 flags it (CSS-001).
+  - Margins, padding and borders are not inherited, so they do not reach the
+    text. They are left alone: the reader may lay out its pages through the
+    wrapper, and a `div` margin on it is what kepubify's own rule already
+    half-resets.
+- **Exceptions.** A `div` rule with `!important` still wins. So does any rule
+  that names the wrapper on purpose, such as a user's `--css`.
+
+**Converting twice adds nothing.**
+
+- A twin is not added where the selector list already holds it.
+- A selector that is itself another selector's twin in the same list gets no
+  twin of its own.
+- The `<style>` element is not added where `<head>` already has one with
+  exactly its text.
+
+**Reporting.** `Conversion::twins` lists each style sheet or document that got
+twins, with how many. The summary line ends with `, N selector twins added`,
+and `--format json`'s `summary.twins` gives the total (0 without the option).
+
+### What is checked
+
+- **Valid in both EPUB versions.** The test fixtures carry a style sheet and
+  `<style>` elements with rules of both kinds. With the option, epubveri finds
+  nothing in either version, at any severity, usage included
+  (`tests/validity.rs`).
+- **The shelf** (2026-12-14, 730 books, epubveri 0.58.0, built from this
+  section):
+  - findings added with the option: 0, at every severity;
+  - spans: the same as without the option in every book;
+  - every CSS rule of every book run on the original and on the output: no
+    rule matches an element it did not match before. The only elements lost
+    are lost without the option too. They are not the wrapper's doing but the
+    spans': an `img` inside a `koboSpan` no longer matches `figure > img`,
+    `p + p` or `:last-child` (4 books, as in kepubify's output);
+  - the user's book: 102 elements lost without the option, none with it.
+- **On a device** (Baris, 2026-12-14, Kobo): four books, each as kepubverto
+  0.8.0 writes it and with a prototype of this section applied to that output:
+  the user's book, a Project Gutenberg play, the book that turned all bold and
+  the one that lost its indents. Checked against what was expected: without
+  the fixes, the styles lost as measured; with them, the book's own styles,
+  and the reader's font, size, spacing, margin and justification settings
+  still taking effect. "As expected" for both.
 
 ## File names in the table of contents
 

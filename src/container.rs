@@ -157,6 +157,8 @@ pub struct Package {
     /// Every path the manifest lists, whatever its media type, and the
     /// package document's own: entries that are never removed.
     pub listed: BTreeSet<String>,
+    /// The style sheets (`text/css`), in manifest order.
+    pub stylesheets: Vec<String>,
 }
 
 /// A file a Mac's archiver adds to a ZIP: anything in a top-level `__MACOSX`
@@ -200,11 +202,20 @@ pub fn package(c: &mut Container) -> Result<Package, Error> {
 
     let mut documents: Vec<(String, String)> = Vec::new();
     let mut listed = BTreeSet::from([rootfile.clone()]);
+    let mut stylesheets: Vec<String> = Vec::new();
     for item in root.descendants().filter(|n| {
         n.has_tag_name("item") && n.parent().is_some_and(|p| p.has_tag_name("manifest"))
     }) {
         if let Some(href) = item.attribute("href") {
-            listed.insert(resolve(base, &percent_decode(href)));
+            let path = resolve(base, &percent_decode(href));
+            if item
+                .attribute("media-type")
+                .is_some_and(|m| m.trim().eq_ignore_ascii_case("text/css"))
+                && !stylesheets.contains(&path)
+            {
+                stylesheets.push(path.clone());
+            }
+            listed.insert(path);
         }
         // `text/html` is not a content-document type in either EPUB version,
         // but kepubify converts such items, and so do we when they parse as
@@ -226,6 +237,7 @@ pub fn package(c: &mut Container) -> Result<Package, Error> {
         epub3,
         documents,
         listed,
+        stylesheets,
     })
 }
 

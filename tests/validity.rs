@@ -43,6 +43,10 @@ const EPUB3_BODIES: &[&str] = &[
     "<p>On <time>2020-01-02</time>, or <time datetime=\"2020-01-02\">Jan. 2</time>. <ruby>漢<rt>kan</rt>字<rt>ji</rt></ruby></p>",
 ];
 
+/// Rules the wrapper divs break (docs/SPANS.md, "The book's CSS through the
+/// wrapper"), in CSS2, so that both versions take them.
+const STYLESHEET: &str = "body > h1:first-child { text-align: center }\nbody.x > p, h1 { margin: 0 }\ndiv { font-weight: bold }\n@media print { body > ul { margin: 0 } }\n";
+
 fn bodies(epub3: bool) -> Vec<&'static str> {
     let extra = if epub3 { EPUB3_BODIES } else { &[] };
     BODIES.iter().chain(extra).copied().collect()
@@ -50,13 +54,13 @@ fn bodies(epub3: bool) -> Vec<&'static str> {
 
 fn epub3_page(body: &str) -> String {
     format!(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" xml:lang=\"en\" lang=\"en\">\n<head>\n<title>T</title>\n</head>\n<body>\n{body}\n</body>\n</html>\n"
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" xml:lang=\"en\" lang=\"en\">\n<head>\n<title>T</title>\n<link rel=\"stylesheet\" type=\"text/css\" href=\"../Styles/s.css\"/>\n<style>body > p:first-child {{ text-indent: 0 }}</style>\n</head>\n<body>\n{body}\n</body>\n</html>\n"
     )
 }
 
 fn epub2_page(body: &str) -> String {
     format!(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"en\">\n<head>\n<title>T</title>\n</head>\n<body>\n{body}\n<p>Entities&nbsp;too. &ldquo;Quoted.&rdquo; Done</p>\n</body>\n</html>\n"
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN\" \"http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"en\">\n<head>\n<title>T</title>\n<link rel=\"stylesheet\" type=\"text/css\" href=\"../Styles/s.css\"/>\n<style type=\"text/css\">body > p:first-child {{ text-indent: 0 }}</style>\n</head>\n<body>\n{body}\n<p>Entities&nbsp;too. &ldquo;Quoted.&rdquo; Done</p>\n</body>\n</html>\n"
     )
 }
 
@@ -70,6 +74,7 @@ fn book(epub3: bool) -> Vec<u8> {
         spine.push_str(&format!(r#"<itemref idref="c{i}"/>"#));
     }
     items.push_str(r#"<item id="img" href="Images/i.png" media-type="image/png"/>"#);
+    items.push_str(r#"<item id="css" href="Styles/s.css" media-type="text/css"/>"#);
     let opf = if epub3 {
         format!(
             r#"<?xml version="1.0" encoding="utf-8"?>
@@ -90,6 +95,8 @@ fn book(epub3: bool) -> Vec<u8> {
     z.write_all(br#"<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#).unwrap();
     z.start_file("OEBPS/content.opf", deflated).unwrap();
     z.write_all(opf.as_bytes()).unwrap();
+    z.start_file("OEBPS/Styles/s.css", deflated).unwrap();
+    z.write_all(STYLESHEET.as_bytes()).unwrap();
     z.start_file("OEBPS/Images/i.png", stored).unwrap();
     z.write_all(PNG).unwrap();
     for (i, body) in bodies(epub3).iter().enumerate() {
@@ -193,7 +200,29 @@ fn css_keeps_a_valid_book_valid() {
             kepubverto::Options {
                 hyphens: Some(kepubverto::Hyphens::Auto),
                 css: css(epub3),
+                ..Default::default()
             },
         );
+    }
+}
+
+/// `--wrapper-style-fixes` (the default), in both versions: the twins in the stylesheet and
+/// in `<style>`, and the inherit rule, add no finding.
+#[test]
+fn wrapper_style_fixes_keep_a_valid_book_valid() {
+    for epub3 in [true, false] {
+        let c = stays_valid(epub3, kepubverto::Options::default());
+        let in_sheet = c.twins.iter().find(|(p, _)| p == "OEBPS/Styles/s.css");
+        assert_eq!(in_sheet.map(|t| t.1), Some(3), "{:?}", c.twins);
+        assert!(c.twins.len() > 1, "the <style> elements too: {:?}", c.twins);
+        // Off: the book's CSS as it is, as kepubify leaves it.
+        let off = stays_valid(
+            epub3,
+            kepubverto::Options {
+                wrapper_style_fixes: false,
+                ..Default::default()
+            },
+        );
+        assert!(off.twins.is_empty());
     }
 }

@@ -30,8 +30,12 @@ program it compiles.
 what it adds. The conversion itself adds structural markup: `koboSpan`
 wrappers around sentences and images, with identifiers derived mechanically
 from their position (where one starts or ends inside a CDATA section, that
-section is closed and opened again around the tag); the `book-columns` / `book-inner` wrapper divs; and one small
-`<style>` rule for them. If you ask for it (`--hyphens`, EPUB 3 books only), one more `<style>`
+section is closed and opened again around the tag); the `book-columns` / `book-inner` wrapper divs; one small
+`<style>` rule for them; and, unless you turn it off
+(`--wrapper-style-fixes off`), a copy of each of your book's selectors that
+names a child of `<body>`, written next to it so it reaches through the
+wrapper divs, and one more `<style>` rule that lets the text inherit from
+`<body>` past them. If you ask for it (`--hyphens`, EPUB 3 books only), one more `<style>`
 rule that turns hyphenation on or off; with `--css`, one more `<style>`
 holding the CSS you supply. Where the table of contents and the manifest
 spell a file name differently, it writes both the same way, so that a Kobo
