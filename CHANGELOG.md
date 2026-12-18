@@ -8,6 +8,16 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- epubveri 0.59.0, and indexmap 2.15.0, roxmltree 0.21.3 and zlib-rs 0.6.10
+  in the lock (the family's update round of 2026-12-17). roxmltree now refuses
+  a character reference to a surrogate or above U+10FFFF and a processing
+  instruction named `xml` in any case: a content document with one is left as
+  it was, with a warning, as any document that is not well-formed.
+
 ## [0.9.0] - 2026-12-14
 
 ### Changed
