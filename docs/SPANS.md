@@ -919,6 +919,19 @@ in 2 (as before), spans identical to kepubify 5.0.0's in 708. With
 `--wrapper-style-fixes off`, the converted book, stderr and exit code are byte
 for byte 0.8.0's in all 730 (`wholecmp.py`).
 
+The 0.9.1 run (2026-12-18: the update round of 2026-12-17, epubveri 0.59.0,
+indexmap 2.15.0, roxmltree 0.21.3, zlib-rs 0.6.10; an image in a `nav` counted
+and not wrapped), the shelf now 612 books, graded by epubveri 0.59.0: with no
+option, and with the 0.8.0 run's options, findings added 0 at every severity,
+exit 0 in 611 books and 1 in 1 (a manifest item missing from the container, in
+the input), spans identical to kepubify 5.0.0's in 596. The converted book,
+stderr and exit code are byte for byte 0.9.0's in all 612, in both modes
+(`wholecmp.py`): no shelf book has an image in a `nav`, or a markup shape
+roxmltree 0.21.3 now refuses. The image rule was found by the RELEASING §4 run
+over epub-test-books v0.14.0 (954 books): 2 books flagged before it, 0 after,
+14 not converted (a container or package document that cannot be read, as
+the library builds them on purpose).
+
 EPUBCheck 5.4.0 counts more errors after the conversion in 9 EPUB 2 books of
 the shelf (2026-11-14), all of them invalid already: a `u` or `font` element,
 which XHTML 1.1 does not have, or an `img` without `alt`. With a span inside
