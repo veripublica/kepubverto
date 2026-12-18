@@ -18,6 +18,13 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
   instruction named `xml` in any case: a content document with one is left as
   it was, with a warning, as any document that is not well-formed.
 
+### Added
+
+- `examples/test_books.rs`, run by `scripts/preflight.sh` before every
+  release: converts every book of the latest epub-test-books release and fails
+  on a worse epubveri verdict, an added finding, or a character of the
+  original that becomes U+FFFD or disappears.
+
 ## [0.9.0] - 2026-12-14
 
 ### Changed

@@ -374,6 +374,7 @@ book converted twice got its style rule twice. 5.0.0 does neither.
 | `docs/SPANS.md` | The behaviour document, written before the code |
 | `kepubverto-wasm/` | The WebAssembly member and the web page (`demo/`) |
 | `scripts/` | `bump.sh`, `preflight.sh`, `wait-runs.sh`, `release-verify.sh` |
+| `examples/test_books.rs` | The release run over epub-test-books (verdicts, findings, characters) |
 
 Dependencies:
 
@@ -406,6 +407,15 @@ cargo build -p kepubverto-wasm --target wasm32-unknown-unknown --locked
 CI also builds against the declared minimum epubveri and compiles at the MSRV,
 1.95, the family's one Rust version. `scripts/preflight.sh X.Y.Z` runs all of these before a release, with the
 release checks.
+
+Preflight also converts every book of the latest epub-test-books release, read
+in place from `../epub-test-books` at its tag (the family's RELEASING §4), and
+fails on a book whose epubveri verdict gets worse, that gains a finding, or
+where a character of the original becomes U+FFFD or disappears:
+
+```sh
+cargo run --release --locked --example test_books -- ../epub-test-books/books
+```
 
 Any change to behaviour goes in `docs/SPANS.md` first, and `LICENSING.md` lists
 what the conversion adds to a book: update it when the scope grows. A behaviour

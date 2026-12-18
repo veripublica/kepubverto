@@ -124,6 +124,28 @@ else
   bad "cargo audit is not installed: cargo install cargo-audit --locked"
 fi
 
+# RELEASING §4 (2026-12-18): convert every book of the latest epub-test-books
+# release, read in place at its tag; a worse verdict, an added finding, a new
+# U+FFFD or a lost character fails (examples/test_books.rs). The checkout is
+# only read: it must already sit at the newest tag on its origin. epubsana's
+# step, with the conversion in place of the repair.
+ETB=../epub-test-books
+if [ -d "$ETB/books" ]; then
+  LATEST=$(git -C "$ETB" ls-remote -q --tags --refs --sort=-v:refname origin 'v*' 2>/dev/null \
+    | head -1 | sed 's|.*refs/tags/||')
+  HERE=$(git -C "$ETB" describe --tags --exact-match HEAD 2>/dev/null)
+  if [ -z "$LATEST" ]; then
+    bad "epub-test-books: cannot read its latest tag from origin"
+  elif [ "$HERE" != "$LATEST" ] || [ -n "$(git -C "$ETB" status --porcelain)" ]; then
+    bad "epub-test-books is at '${HERE:-untagged}', not a clean $LATEST"
+  else
+    check "conversion over epub-test-books $LATEST (verdicts, findings, characters)" \
+      cargo run -q --release --locked --example test_books -- "$ETB/books"
+  fi
+else
+  bad "epub-test-books not found at $ETB"
+fi
+
 MSRV=$(grep -m1 '^rust-version' Cargo.toml | cut -d'"' -f2)
 if rustup run "$MSRV" rustc -V >/dev/null 2>&1; then
   check "compiles at the MSRV ($MSRV)" rustup run "$MSRV" cargo check --workspace --locked
