@@ -232,6 +232,20 @@ reader's 549 gained 36 RSC-005 errors in 0.4.0. epubveri reports a missing
 and epubcheck 5.4.0 report neither the input nor the output, so those runs
 could not see it.
 
+**An image in a `nav`.** In the navigation document, a link or heading may
+hold only an image, its label being the image's `alt` (EPUB 3.3,
+`sec-nav-def-model`: the concatenated label includes `alt`). epubcheck 5.4.0 and epubveri
+accept the image as a child of the `a` but not inside a span there: the `a`
+then holds no text, and the span holds none either, so both report RSC-005
+("Anchors within nav elements must contain text", and with an empty `alt` also
+"Spans within nav elements must contain text"). An `img` with a `nav`
+ancestor is therefore counted and not wrapped, in both versions (EPUB 2 has
+no `nav`). kepubify 5.0.0 wraps it *(oracle, 2026-12-18: `kobo.3.1` in
+epub-test-books' `label-img-alt`)*, so here too the id is left out and the
+others keep kepubify's numbers. Up to 0.9.0 kepubverto wrapped it, and a
+valid book became invalid; the RELEASING §4 run over epub-test-books v0.14.0
+found it in `label-img-alt` and `label-img-no-alt`.
+
 ### Text
 
 Each text node in the walk is split into **segments** (see

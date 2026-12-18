@@ -620,6 +620,29 @@ fn an_image_whose_caption_stands_in_for_alt_is_counted_and_left_out() {
 }
 
 #[test]
+fn an_image_in_a_nav_is_counted_and_left_out() {
+    // epub-test-books' label-img-alt: kepubify 5 gives the heading kobo.1.1,
+    // the first link kobo.2.1 and the image kobo.3.1.
+    let body = "<nav id=\"toc\"><h1>Contents</h1><ol>\
+        <li><a href=\"c0.xhtml\">About</a></li>\
+        <li><a href=\"c0.xhtml\"><img src=\"a.png\" alt=\"Content\"/></a></li>\
+        </ol></nav><p>after</p>";
+    let out = entry(
+        &convert(&book(true, &[&page(EPUB3_HEAD, body)]))
+            .unwrap()
+            .epub,
+        "OEBPS/Text/c0.xhtml",
+    );
+    assert!(
+        out.contains(r#"<a href="c0.xhtml"><img src="a.png" alt="Content"/></a>"#),
+        "{out}"
+    );
+    assert!(out.contains(r#"id="kobo.2.1">About"#), "{out}");
+    assert!(!out.contains("kobo.3.1"), "{out}");
+    assert!(out.contains(r#"id="kobo.4.1">after"#), "{out}");
+}
+
+#[test]
 fn comments_and_instructions_split_text_and_are_never_wrapped() {
     let doc = page(EPUB3_HEAD, "<p>abc<!-- c. d -->g<?pi x?>h</p>");
     let out = entry(

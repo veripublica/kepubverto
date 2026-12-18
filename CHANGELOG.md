@@ -10,6 +10,15 @@ rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **An image in a `nav` is no longer wrapped in a span.** A link in the
+  navigation document that holds only an image (its `alt` is the label) lost
+  its text to the span around the image, and a valid EPUB 3 book became
+  invalid (RSC-005, by epubcheck 5.4.0 and epubveri). The image is counted, so
+  every other span keeps kepubify's id, and left as it was. Found by the new
+  release run over epub-test-books v0.14.0 (`label-img-alt`).
+
 ### Changed
 
 - epubveri 0.59.0, and indexmap 2.15.0, roxmltree 0.21.3 and zlib-rs 0.6.10

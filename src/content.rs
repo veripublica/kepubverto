@@ -486,7 +486,8 @@ impl Walk<'_> {
         self.p += 1;
         self.s = 1;
         self.pending = false;
-        if n.parent().is_none_or(|p| self.holds_span(p)) && !caption_stands_for_alt(n) {
+        if n.parent().is_none_or(|p| self.holds_span(p)) && !caption_stands_for_alt(n) && !in_nav(n)
+        {
             let r = n.range();
             self.open_span(r.start);
             self.close_span(r.end);
@@ -696,6 +697,14 @@ fn caption_stands_for_alt(img: Node) -> bool {
             }
         });
     captioned && alone
+}
+
+/// An image inside a `nav` is counted and not wrapped: a link or heading
+/// there must hold text or an image with `alt` as a child, and a span between
+/// them is a span without text, which epubcheck and epubveri reject (RSC-005;
+/// docs/SPANS.md, "An image in a `nav`").
+fn in_nav(img: Node) -> bool {
+    img.ancestors().skip(1).any(|a| is_xhtml(a, "nav"))
 }
 
 fn is_xhtml(n: Node, name: &str) -> bool {
