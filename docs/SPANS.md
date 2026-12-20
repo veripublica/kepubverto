@@ -932,6 +932,16 @@ over epub-test-books v0.14.0 (954 books): 2 books flagged before it, 0 after,
 14 not converted (a container or package document that cannot be read, as
 the library builds them on purpose).
 
+The run of the update round of 2026-12-20 (epubveri 0.61.0, styloria 0.26.0,
+zip 9.10.0, windows-sys 0.101.0), on the family's shelf as it stands since
+2026-12-19 (452 books, manifest `ebook-shelf-2026-12-19`; the earlier runs
+were on a larger, partly different shelf), graded by epubveri 0.61.0: with no
+option, and with the 0.8.0 run's options, findings added 0 at every severity,
+exit 0 in 451 books and 1 in 1 (a manifest item missing from the container, in
+the input), spans identical to kepubify 5.0.0's in 439. The converted book,
+stderr and exit code are byte for byte 0.9.1's in all 452, in both modes
+(`wholecmp.py`).
+
 EPUBCheck 5.4.0 counts more errors after the conversion in 9 EPUB 2 books of
 the shelf (2026-11-14), all of them invalid already: a `u` or `font` element,
 which XHTML 1.1 does not have, or an `img` without `alt`. With a span inside

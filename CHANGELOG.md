@@ -8,6 +8,14 @@ kepubverto is pre-1.0, so breaking changes land as minor-version bumps
 (`0.x.0`), per [Cargo's SemVer compatibility
 rules](https://doc.rust-lang.org/cargo/reference/semver.html).
 
+## [Unreleased]
+
+### Changed
+
+- epubveri 0.61.0, styloria 0.26.0 and zip 9.10.0, and windows-sys and
+  windows-link 0.101.0 in the lock (the family's update round of 2026-12-20,
+  the versions epubveri 0.61.0 and epubsana 0.54.0 hold).
+
 ## [0.9.1] - 2026-12-18
 
 ### Fixed

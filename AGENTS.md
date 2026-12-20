@@ -293,16 +293,18 @@ as already converted: converting twice changes nothing.
 
 ## Measurements
 
-From the test shelf, 612 real books, kepubify 5.0.0 as the oracle (4.0.4 until
-2026-11-22). The shelf is private and never goes to public CI. Latest run:
-2026-12-18 (0.9.1), graded by epubveri 0.59.0, with no option (the wrapper
-style fixes on) and with `--hyphens auto` plus two `--css` values. The output
-is byte for byte 0.9.0's in all 612, in both modes. Every earlier run is in
-`docs/SPANS.md`.
+From the test shelf, 452 real books (the family's shelf as it stands since
+2026-12-19, manifest `ebook-shelf-2026-12-19`), kepubify 5.0.0 as the oracle
+(4.0.4 until 2026-11-22). The shelf is private and never goes to public CI.
+Latest run: 2026-12-20 (the update round of 2026-12-20), graded by epubveri
+0.61.0, with no option (the wrapper style fixes on) and with `--hyphens auto`
+plus two `--css` values. The output is byte for byte 0.9.1's in all 452, in
+both modes. Every earlier run is in `docs/SPANS.md`; runs before 2026-12-20
+were on a larger, partly different shelf.
 
 - Findings added by the conversion, every severity: **0**.
-- Books whose spans are identical to kepubify 5.0.0's: **596**; 16 differ, not
-  yet analysed one by one. In the 16 of the 562-book shelf,
+- Books whose spans are identical to kepubify 5.0.0's: **439**; 13 differ, not
+  yet analysed one by one on this shelf. In the 16 of the 562-book shelf,
   as analysed on 2026-11-22: 8 have a block inside a `p`, which kepubify's HTML
   parser rebuilds; 5 have spans left out where they would be invalid, the rest
   carrying kepubify's ids; 2 have matching ids with text that differs where
