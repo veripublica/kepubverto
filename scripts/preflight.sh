@@ -126,7 +126,9 @@ fi
 
 # RELEASING §4 (2026-12-18): convert every book of the latest epub-test-books
 # release, read in place at its tag; a worse verdict, an added finding, a new
-# U+FFFD or a lost character fails (examples/test_books.rs). The checkout is
+# U+FFFD, a lost character, a changed or foreign attribute value, or a
+# character new to the book fails (examples/test_books.rs; attributes and new
+# characters since 2026-12-19, epubsana#11). The checkout is
 # only read: it must already sit at the newest tag on its origin. epubsana's
 # step, with the conversion in place of the repair.
 ETB=../epub-test-books
@@ -139,7 +141,7 @@ if [ -d "$ETB/books" ]; then
   elif [ "$HERE" != "$LATEST" ] || [ -n "$(git -C "$ETB" status --porcelain)" ]; then
     bad "epub-test-books is at '${HERE:-untagged}', not a clean $LATEST"
   else
-    check "conversion over epub-test-books $LATEST (verdicts, findings, characters)" \
+    check "conversion over epub-test-books $LATEST (verdicts, findings, characters, attributes)" \
       cargo run -q --release --locked --example test_books -- "$ETB/books"
   fi
 else

@@ -376,7 +376,7 @@ book converted twice got its style rule twice. 5.0.0 does neither.
 | `docs/SPANS.md` | The behaviour document, written before the code |
 | `kepubverto-wasm/` | The WebAssembly member and the web page (`demo/`) |
 | `scripts/` | `bump.sh`, `preflight.sh`, `wait-runs.sh`, `release-verify.sh` |
-| `examples/test_books.rs` | The release run over epub-test-books (verdicts, findings, characters) |
+| `examples/test_books.rs` | The release run over epub-test-books (verdicts, findings, characters, attributes) |
 
 Dependencies:
 
@@ -412,8 +412,12 @@ release checks.
 
 Preflight also converts every book of the latest epub-test-books release, read
 in place from `../epub-test-books` at its tag (the family's RELEASING §4), and
-fails on a book whose epubveri verdict gets worse, that gains a finding, or
-where a character of the original becomes U+FFFD or disappears:
+fails on a book whose epubveri verdict gets worse, that gains a finding,
+where a character of the original becomes U+FFFD or disappears, where an
+attribute value of the original changes or an attribute the conversion does
+not write appears, or whose output holds a character that is nowhere in the
+original and not one kepubverto writes. A book whose verdict goes from invalid
+to valid is listed, not failed:
 
 ```sh
 cargo run --release --locked --example test_books -- ../epub-test-books/books

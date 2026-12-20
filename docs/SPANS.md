@@ -930,7 +930,12 @@ stderr and exit code are byte for byte 0.9.0's in all 612, in both modes
 roxmltree 0.21.3 now refuses. The image rule was found by the RELEASING §4 run
 over epub-test-books v0.14.0 (954 books): 2 books flagged before it, 0 after,
 14 not converted (a container or package document that cannot be read, as
-the library builds them on purpose).
+the library builds them on purpose). Since 2026-12-20 the run also compares
+every attribute value and flags a character new to the book: over v0.14.0 and
+v0.16.0 (1,067 books), 0 flagged; 4 go from invalid to valid, the same 4 in
+both (text directly in an EPUB 2 `body`, which the wrapper divs enclose, and
+three containers with junk or a broken data descriptor, which the rewritten
+zip drops).
 
 The run of the update round of 2026-12-20 (epubveri 0.61.0, styloria 0.26.0,
 zip 9.10.0, windows-sys 0.101.0), on the family's shelf as it stands since
