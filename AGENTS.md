@@ -5,7 +5,7 @@ true at every release. What the conversion does, rule by rule, and every
 measurement run are in [`docs/SPANS.md`](docs/SPANS.md). Past changes:
 `CHANGELOG.md`. API docs: <https://docs.rs/kepubverto>.
 
-Figures below name the versions they were measured on. Current version: 0.9.1.
+Figures below name the versions they were measured on. Current version: 0.9.2.
 
 ## Scope
 
@@ -296,8 +296,8 @@ as already converted: converting twice changes nothing.
 From the test shelf, 452 real books (the family's shelf as it stands since
 2026-12-19, manifest `ebook-shelf-2026-12-19`), kepubify 5.0.0 as the oracle
 (4.0.4 until 2026-11-22). The shelf is private and never goes to public CI.
-Latest run: 2026-12-20 (the update round of 2026-12-20), graded by epubveri
-0.61.0, with no option (the wrapper style fixes on) and with `--hyphens auto`
+Latest run: 2026-12-20 (0.9.2, the update round of 2026-12-20), graded by
+epubveri 0.61.0, with no option (the wrapper style fixes on) and with `--hyphens auto`
 plus two `--css` values. The output is byte for byte 0.9.1's in all 452, in
 both modes. Every earlier run is in `docs/SPANS.md`; runs before 2026-12-20
 were on a larger, partly different shelf.

@@ -937,8 +937,8 @@ both (text directly in an EPUB 2 `body`, which the wrapper divs enclose, and
 three containers with junk or a broken data descriptor, which the rewritten
 zip drops).
 
-The run of the update round of 2026-12-20 (epubveri 0.61.0, styloria 0.26.0,
-zip 9.10.0, windows-sys 0.101.0), on the family's shelf as it stands since
+The 0.9.2 run (2026-12-20: the update round of 2026-12-20, epubveri 0.61.0,
+styloria 0.26.0, zip 9.10.0, windows-sys 0.101.0), on the family's shelf as it stands since
 2026-12-19 (452 books, manifest `ebook-shelf-2026-12-19`; the earlier runs
 were on a larger, partly different shelf), graded by epubveri 0.61.0: with no
 option, and with the 0.8.0 run's options, findings added 0 at every severity,
